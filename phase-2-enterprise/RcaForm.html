@@ -1,0 +1,1189 @@
+<!DOCTYPE html>
+<html>
+<head>
+  <base target="_top">
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>RCA Entry Form - ASU Tracker</title>
+  <style>
+    /* ============================================
+       CSS STYLES
+       ============================================ */
+    
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+    
+    body {
+      font-family: 'Segoe UI', -apple-system, BlinkMacSystemFont, Arial, sans-serif;
+      background: linear-gradient(135deg, #f5f7fa 0%, #e4e8eb 100%);
+      color: #2c3e50;
+      line-height: 1.6;
+      min-height: 100vh;
+    }
+    
+    .container {
+      max-width: 900px;
+      margin: 0 auto;
+      padding: 20px;
+    }
+    
+    .header {
+      background: linear-gradient(135deg, #1a5276 0%, #2980b9 100%);
+      color: white;
+      padding: 20px 25px;
+      border-radius: 8px 8px 0 0;
+      margin-bottom: 0;
+    }
+    
+    .header h1 {
+      font-size: 22px;
+      font-weight: 600;
+      margin-bottom: 5px;
+    }
+    
+    .header .subtitle {
+      font-size: 14px;
+      opacity: 0.9;
+    }
+    
+    .form-container {
+      background: white;
+      border-radius: 0 0 8px 8px;
+      box-shadow: 0 4px 20px rgba(0,0,0,0.1);
+      padding: 25px;
+    }
+    
+    .form-section {
+      margin-bottom: 25px;
+      padding-bottom: 20px;
+      border-bottom: 1px solid #eee;
+    }
+    
+    .form-section:last-of-type {
+      border-bottom: none;
+      margin-bottom: 0;
+    }
+    
+    .section-header {
+      font-size: 16px;
+      font-weight: 600;
+      color: #1a5276;
+      margin-bottom: 15px;
+      padding-bottom: 8px;
+      border-bottom: 2px solid #3498db;
+    }
+    
+    .form-row {
+      display: flex;
+      gap: 15px;
+      margin-bottom: 15px;
+    }
+    
+    .form-group {
+      flex: 1;
+    }
+    
+    .form-group.full-width {
+      flex: 100%;
+    }
+    
+    label {
+      display: block;
+      font-weight: 600;
+      margin-bottom: 5px;
+      color: #2c3e50;
+      font-size: 14px;
+    }
+    
+    .required {
+      color: #e74c3c;
+    }
+    
+    input, select, textarea {
+      width: 100%;
+      padding: 10px 12px;
+      border: 1px solid #ddd;
+      border-radius: 4px;
+      font-size: 14px;
+      font-family: inherit;
+      transition: border-color 0.2s, box-shadow 0.2s;
+    }
+    
+    input:focus, select:focus, textarea:focus {
+      border-color: #3498db;
+      outline: none;
+      box-shadow: 0 0 0 3px rgba(52, 152, 219, 0.1);
+    }
+    
+    textarea {
+      resize: vertical;
+      min-height: 80px;
+    }
+    
+    .error {
+      border-color: #e74c3c !important;
+    }
+    
+    .hint-text {
+      font-size: 12px;
+      color: #7f8c8d;
+      margin-top: 4px;
+    }
+    
+    /* Why Analysis */
+    .why-chain {
+      background: #f8f9fa;
+      border-radius: 8px;
+      padding: 15px;
+      margin-top: 10px;
+    }
+    
+    .why-item {
+      display: flex;
+      align-items: flex-start;
+      gap: 10px;
+      margin-bottom: 12px;
+    }
+    
+    .why-item:last-child {
+      margin-bottom: 0;
+    }
+    
+    .why-number {
+      background: #3498db;
+      color: white;
+      width: 28px;
+      height: 28px;
+      border-radius: 50%;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-weight: 600;
+      font-size: 14px;
+      flex-shrink: 0;
+    }
+    
+    .why-input {
+      flex: 1;
+    }
+    
+    .why-arrow {
+      text-align: center;
+      color: #3498db;
+      font-size: 18px;
+      margin: 5px 0;
+    }
+    
+    /* Contributing Factors */
+    .factor-list {
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      gap: 10px;
+    }
+    
+    .factor-item {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      padding: 8px 12px;
+      background: #f8f9fa;
+      border-radius: 4px;
+      cursor: pointer;
+      transition: background-color 0.2s;
+    }
+    
+    .factor-item:hover {
+      background: #e8f4fd;
+    }
+    
+    .factor-item input[type="checkbox"] {
+      width: auto;
+      margin: 0;
+    }
+    
+    .factor-item label {
+      margin: 0;
+      font-weight: normal;
+      cursor: pointer;
+    }
+    
+    /* Action Items */
+    .action-item {
+      background: #f8f9fa;
+      border-radius: 8px;
+      padding: 15px;
+      margin-bottom: 10px;
+    }
+    
+    .action-item-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 10px;
+    }
+    
+    .action-number {
+      font-weight: 600;
+      color: #1a5276;
+    }
+    
+    .remove-action {
+      background: none;
+      border: none;
+      color: #e74c3c;
+      cursor: pointer;
+      font-size: 18px;
+      padding: 0;
+    }
+    
+    .remove-action:hover {
+      color: #c0392b;
+    }
+    
+    .add-action-btn {
+      background: #e8f4fd;
+      border: 2px dashed #3498db;
+      color: #3498db;
+      padding: 12px;
+      border-radius: 8px;
+      cursor: pointer;
+      font-weight: 600;
+      width: 100%;
+      margin-top: 10px;
+      transition: all 0.2s;
+    }
+    
+    .add-action-btn:hover {
+      background: #d4ebfc;
+    }
+    
+    /* Buttons */
+    .btn {
+      padding: 12px 24px;
+      border: none;
+      border-radius: 4px;
+      font-size: 14px;
+      font-weight: 600;
+      cursor: pointer;
+      transition: all 0.2s;
+    }
+    
+    .btn-primary {
+      background: #3498db;
+      color: white;
+    }
+    
+    .btn-primary:hover {
+      background: #2980b9;
+    }
+    
+    .btn-secondary {
+      background: #95a5a6;
+      color: white;
+    }
+    
+    .btn-secondary:hover {
+      background: #7f8c8d;
+    }
+    
+    .btn-success {
+      background: #27ae60;
+      color: white;
+    }
+    
+    .btn-success:hover {
+      background: #219a52;
+    }
+    
+    .form-footer {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      padding-top: 20px;
+      border-top: 1px solid #eee;
+      margin-top: 20px;
+    }
+    
+    /* Messages */
+    .message {
+      padding: 12px 16px;
+      border-radius: 4px;
+      margin-bottom: 15px;
+      font-size: 14px;
+    }
+    
+    .message.success {
+      background: #d4edda;
+      color: #155724;
+      border: 1px solid #c3e6cb;
+    }
+    
+    .message.error {
+      background: #f8d7da;
+      color: #721c24;
+      border: 1px solid #f5c6cb;
+    }
+    
+    .message.info {
+      background: #d1ecf1;
+      color: #0c5460;
+      border: 1px solid #bee5eb;
+    }
+    
+    #messageArea {
+      margin-bottom: 15px;
+    }
+    
+    /* Linked Action Info */
+    .linked-info {
+      background: #e8f4fd;
+      border-left: 4px solid #3498db;
+      padding: 15px;
+      border-radius: 0 8px 8px 0;
+      margin-bottom: 20px;
+    }
+    
+    .linked-info h4 {
+      margin-bottom: 10px;
+      color: #1a5276;
+    }
+    
+    .linked-info p {
+      margin: 5px 0;
+      font-size: 14px;
+    }
+    
+    .linked-info strong {
+      color: #2c3e50;
+    }
+    
+    /* Spinner */
+    .spinner {
+      display: inline-block;
+      width: 16px;
+      height: 16px;
+      border: 2px solid #fff;
+      border-top-color: transparent;
+      border-radius: 50%;
+      animation: spin 0.8s linear infinite;
+      margin-right: 8px;
+      vertical-align: middle;
+    }
+    
+    @keyframes spin {
+      to { transform: rotate(360deg); }
+    }
+    
+    /* Responsive */
+    @media (max-width: 600px) {
+      .form-row {
+        flex-direction: column;
+        gap: 0;
+      }
+      
+      .factor-list {
+        grid-template-columns: 1fr;
+      }
+    }
+    
+    /* Notification Modal */
+    .notify-modal {
+      position: fixed;
+      top: 0;
+      left: 0;
+      right: 0;
+      bottom: 0;
+      background: rgba(0, 0, 0, 0.5);
+      display: none;
+      justify-content: center;
+      align-items: center;
+      z-index: 4000;
+    }
+    
+    .notify-modal.active {
+      display: flex;
+    }
+    
+    .notify-modal-content {
+      background: white;
+      border-radius: 12px;
+      padding: 28px;
+      max-width: 420px;
+      width: 90%;
+      box-shadow: 0 10px 40px rgba(0, 0, 0, 0.25);
+      text-align: center;
+    }
+    
+    .notify-modal-icon {
+      font-size: 52px;
+      margin-bottom: 16px;
+    }
+    
+    .notify-modal-content h3 {
+      margin: 0 0 12px 0;
+      color: #2c3e50;
+      font-size: 20px;
+    }
+    
+    .notify-modal-content p {
+      margin: 0 0 20px 0;
+      color: #555;
+      font-size: 14px;
+    }
+    
+    .notify-modal-actions {
+      display: flex;
+      gap: 12px;
+      justify-content: center;
+    }
+    
+    .notify-btn {
+      padding: 10px 24px;
+      border-radius: 6px;
+      font-size: 14px;
+      font-weight: 500;
+      cursor: pointer;
+      border: none;
+      transition: all 0.2s;
+    }
+    
+    .notify-btn.primary {
+      background: #006272;
+      color: white;
+    }
+    
+    .notify-btn.primary:hover {
+      background: #004d5a;
+    }
+    
+    .notify-btn.secondary {
+      background: #e0e0e0;
+      color: #333;
+    }
+    
+    .notify-btn.secondary:hover {
+      background: #d0d0d0;
+    }
+  </style>
+</head>
+<body>
+  <!-- Server-injected bootstrap config to avoid an extra google.script.run call -->
+  <textarea id="bootstrapConfigJson" style="display:none;"><?!= (typeof bootstrapConfig !== 'undefined' && bootstrapConfig) ? JSON.stringify(bootstrapConfig) : 'null' ?></textarea>
+  <textarea id="bootstrapActionId" style="display:none;"><?!= (typeof bootstrapActionId !== 'undefined' && bootstrapActionId) ? String(bootstrapActionId) : '' ?></textarea>
+  <div class="container">
+    <div class="header">
+      <h1>🔍 Root Cause Analysis (RCA)</h1>
+      <div class="subtitle">Systematic problem investigation form</div>
+    </div>
+    
+    <div class="form-container">
+      <div id="messageArea"></div>
+      
+      <!-- Linked Action Info (if opened from existing issue) -->
+      <div class="linked-info" id="linkedInfo" style="display: none;">
+        <h4>📋 Linked Action Item</h4>
+        <p><strong>Action ID:</strong> <span id="linkedActionId"></span></p>
+        <p><strong>Issue:</strong> <span id="linkedIssue"></span></p>
+        <p><strong>Plant:</strong> <span id="linkedPlant"></span></p>
+      </div>
+      
+      <!-- RCA Identification -->
+      <div class="form-section">
+        <div class="section-header">📝 RCA Identification</div>
+        <div class="form-row">
+          <div class="form-group">
+            <label>RCA ID</label>
+            <input type="text" id="rcaId" readonly placeholder="Auto-generated">
+          </div>
+          <div class="form-group">
+            <label>Linked Action ID</label>
+            <input type="text" id="actionId" placeholder="e.g., E-BOZR-25-0001">
+          </div>
+        </div>
+        <div class="form-row">
+          <div class="form-group">
+            <label>Plant <span class="required">*</span></label>
+            <select id="plant" required>
+              <option value="">Select Plant...</option>
+            </select>
+          </div>
+          <div class="form-group">
+            <label>Investigation Date <span class="required">*</span></label>
+            <input type="date" id="investigationDate" required>
+          </div>
+        </div>
+        <div class="form-row">
+          <div class="form-group">
+            <label>Lead Investigator <span class="required">*</span></label>
+            <input type="text" id="leadInvestigator" placeholder="Name of person leading the RCA" required>
+          </div>
+          <div class="form-group">
+            <label>Investigation Team</label>
+            <input type="text" id="investigationTeam" placeholder="Other team members involved">
+          </div>
+        </div>
+      </div>
+      
+      <!-- Problem Statement -->
+      <div class="form-section">
+        <div class="section-header">📋 Problem Statement</div>
+        <div class="form-row">
+          <div class="form-group full-width">
+            <label>Event Description <span class="required">*</span></label>
+            <textarea id="eventDescription" rows="3" 
+                      placeholder="What happened? Be specific about the event, symptoms, and impact..." required></textarea>
+            <span class="hint-text">Include when, where, what, and who was affected</span>
+          </div>
+        </div>
+        <div class="form-row">
+          <div class="form-group">
+            <label>Event Date/Time</label>
+            <input type="datetime-local" id="eventDateTime">
+          </div>
+          <div class="form-group">
+            <label>Event Duration</label>
+            <input type="text" id="eventDuration" placeholder="e.g., 4 hours">
+          </div>
+        </div>
+        <div class="form-row">
+          <div class="form-group">
+            <label>Production Impact</label>
+            <select id="productionImpact">
+              <option value="None">None</option>
+              <option value="Minor">Minor - < $10K</option>
+              <option value="Moderate">Moderate - $10K-$50K</option>
+              <option value="Major">Major - $50K-$100K</option>
+              <option value="Critical">Critical - > $100K</option>
+            </select>
+          </div>
+          <div class="form-group">
+            <label>Safety Impact</label>
+            <select id="safetyImpact">
+              <option value="None">None</option>
+              <option value="Near Miss">Near Miss</option>
+              <option value="First Aid">First Aid Required</option>
+              <option value="Medical Treatment">Medical Treatment</option>
+              <option value="Lost Time">Lost Time Injury</option>
+            </select>
+          </div>
+        </div>
+      </div>
+      
+      <!-- 5 Whys Analysis -->
+      <div class="form-section">
+        <div class="section-header">❓ 5 Whys Analysis</div>
+        <p style="font-size: 14px; color: #7f8c8d; margin-bottom: 15px;">
+          Ask "Why?" repeatedly to drill down to the root cause. Not all 5 levels may be needed.
+        </p>
+        <div class="why-chain">
+          <div class="why-item">
+            <div class="why-number">1</div>
+            <div class="why-input">
+              <input type="text" id="why1" placeholder="Why did the problem occur?">
+            </div>
+          </div>
+          <div class="why-arrow">↓</div>
+          <div class="why-item">
+            <div class="why-number">2</div>
+            <div class="why-input">
+              <input type="text" id="why2" placeholder="Why did that happen?">
+            </div>
+          </div>
+          <div class="why-arrow">↓</div>
+          <div class="why-item">
+            <div class="why-number">3</div>
+            <div class="why-input">
+              <input type="text" id="why3" placeholder="Why did that happen?">
+            </div>
+          </div>
+          <div class="why-arrow">↓</div>
+          <div class="why-item">
+            <div class="why-number">4</div>
+            <div class="why-input">
+              <input type="text" id="why4" placeholder="Why did that happen?">
+            </div>
+          </div>
+          <div class="why-arrow">↓</div>
+          <div class="why-item">
+            <div class="why-number">5</div>
+            <div class="why-input">
+              <input type="text" id="why5" placeholder="Root cause identified">
+            </div>
+          </div>
+        </div>
+      </div>
+      
+      <!-- Root Cause Identification -->
+      <div class="form-section">
+        <div class="section-header">🎯 Root Cause</div>
+        <div class="form-row">
+          <div class="form-group">
+            <label>Root Cause Category <span class="required">*</span></label>
+            <select id="rootCauseCategory" required>
+              <option value="">Select category...</option>
+              <option value="Equipment">Equipment/Mechanical</option>
+              <option value="Process">Process/Procedure</option>
+              <option value="Human">Human Factors</option>
+              <option value="Design">Design/Engineering</option>
+              <option value="Maintenance">Maintenance</option>
+              <option value="Materials">Materials/Supplies</option>
+              <option value="Environment">Environmental</option>
+              <option value="Management">Management System</option>
+              <option value="Training">Training/Competency</option>
+              <option value="Communication">Communication</option>
+              <option value="Other">Other</option>
+            </select>
+          </div>
+          <div class="form-group">
+            <label>Root Cause Subcategory</label>
+            <input type="text" id="rootCauseSubcategory" placeholder="Specific subcategory">
+          </div>
+        </div>
+        <div class="form-row">
+          <div class="form-group full-width">
+            <label>Root Cause Statement <span class="required">*</span></label>
+            <textarea id="rootCauseStatement" rows="3" 
+                      placeholder="Clear statement of the root cause identified..." required></textarea>
+            <span class="hint-text">Should directly explain why the event occurred</span>
+          </div>
+        </div>
+      </div>
+      
+      <!-- Contributing Factors -->
+      <div class="form-section">
+        <div class="section-header">🔗 Contributing Factors</div>
+        <p style="font-size: 14px; color: #7f8c8d; margin-bottom: 15px;">
+          Select any factors that contributed to or allowed the event to occur:
+        </p>
+        <div class="factor-list">
+          <div class="factor-item">
+            <input type="checkbox" id="factor_procedure" value="Procedure">
+            <label for="factor_procedure">Procedure not followed</label>
+          </div>
+          <div class="factor-item">
+            <input type="checkbox" id="factor_training" value="Training">
+            <label for="factor_training">Inadequate training</label>
+          </div>
+          <div class="factor-item">
+            <input type="checkbox" id="factor_communication" value="Communication">
+            <label for="factor_communication">Communication breakdown</label>
+          </div>
+          <div class="factor-item">
+            <input type="checkbox" id="factor_supervision" value="Supervision">
+            <label for="factor_supervision">Inadequate supervision</label>
+          </div>
+          <div class="factor-item">
+            <input type="checkbox" id="factor_maintenance" value="Maintenance">
+            <label for="factor_maintenance">Maintenance deficiency</label>
+          </div>
+          <div class="factor-item">
+            <input type="checkbox" id="factor_design" value="Design">
+            <label for="factor_design">Design flaw</label>
+          </div>
+          <div class="factor-item">
+            <input type="checkbox" id="factor_resource" value="Resource">
+            <label for="factor_resource">Resource constraints</label>
+          </div>
+          <div class="factor-item">
+            <input type="checkbox" id="factor_environment" value="Environment">
+            <label for="factor_environment">Environmental conditions</label>
+          </div>
+          <div class="factor-item">
+            <input type="checkbox" id="factor_time" value="Time">
+            <label for="factor_time">Time pressure</label>
+          </div>
+          <div class="factor-item">
+            <input type="checkbox" id="factor_fatigue" value="Fatigue">
+            <label for="factor_fatigue">Fatigue/workload</label>
+          </div>
+        </div>
+        <div class="form-row" style="margin-top: 15px;">
+          <div class="form-group full-width">
+            <label>Other Contributing Factors</label>
+            <textarea id="otherFactors" rows="2" placeholder="Any other factors not listed above..."></textarea>
+          </div>
+        </div>
+      </div>
+      
+      <!-- Corrective Actions -->
+      <div class="form-section">
+        <div class="section-header">✅ Corrective Actions</div>
+        <p style="font-size: 14px; color: #7f8c8d; margin-bottom: 15px;">
+          Define actions to prevent recurrence. Add as many as needed.
+        </p>
+        <div id="actionsContainer">
+          <!-- Action items will be added here dynamically -->
+        </div>
+        <button type="button" class="add-action-btn" onclick="addActionItem()">
+          + Add Corrective Action
+        </button>
+      </div>
+      
+      <!-- Verification -->
+      <div class="form-section">
+        <div class="section-header">📊 Verification & Closure</div>
+        <div class="form-row">
+          <div class="form-group">
+            <label>RCA Status</label>
+            <select id="rcaStatus">
+              <option value="Draft">Draft - In Progress</option>
+              <option value="Review">Ready for Review</option>
+              <option value="Approved">Approved</option>
+              <option value="Closed">Closed - Actions Complete</option>
+            </select>
+          </div>
+          <div class="form-group">
+            <label>Due Date</label>
+            <input type="date" id="dueDate">
+          </div>
+        </div>
+        <div class="form-row">
+          <div class="form-group">
+            <label>Reviewed By</label>
+            <input type="text" id="reviewedBy" placeholder="Reviewer name">
+          </div>
+          <div class="form-group">
+            <label>Review Date</label>
+            <input type="date" id="reviewDate">
+          </div>
+        </div>
+        <div class="form-row">
+          <div class="form-group full-width">
+            <label>Lessons Learned</label>
+            <textarea id="lessonsLearned" rows="3" 
+                      placeholder="Key takeaways and learnings to share across the organization..."></textarea>
+          </div>
+        </div>
+        <div class="form-row">
+          <div class="form-group full-width">
+            <label>Notes / Additional Comments</label>
+            <textarea id="notes" rows="2" placeholder="Any additional notes..."></textarea>
+          </div>
+        </div>
+      </div>
+      
+      <!-- Form Footer -->
+      <div class="form-footer">
+        <div>
+          <button class="btn btn-secondary" onclick="clearForm()">Clear Form</button>
+        </div>
+        <div style="display: flex; gap: 10px;">
+          <button class="btn btn-secondary" onclick="saveDraft()">💾 Save Draft</button>
+          <button class="btn btn-primary" id="submitBtn" onclick="submitRca()">
+            Submit RCA
+          </button>
+        </div>
+      </div>
+    </div>
+  </div>
+  
+  <!-- Notification Modal -->
+  <div id="notifyModal" class="notify-modal">
+    <div class="notify-modal-content">
+      <div class="notify-modal-icon" id="notifyIcon">❓</div>
+      <h3 id="notifyTitle">Confirm</h3>
+      <p id="notifyMessage">Are you sure?</p>
+      <div class="notify-modal-actions" id="notifyActions">
+        <button type="button" class="notify-btn secondary" onclick="closeNotify()">Cancel</button>
+        <button type="button" class="notify-btn primary" onclick="closeNotify()">OK</button>
+      </div>
+    </div>
+  </div>
+  
+  <script>
+    // ============================================
+    // NOTIFICATION FUNCTIONS
+    // ============================================
+    function closeNotify(callback) {
+      document.getElementById('notifyModal').classList.remove('active');
+      if (typeof callback === 'function') callback();
+    }
+    
+    function confirmNotify(title, message, onConfirm) {
+      const modal = document.getElementById('notifyModal');
+      document.getElementById('notifyIcon').textContent = '❓';
+      document.getElementById('notifyTitle').textContent = title;
+      document.getElementById('notifyMessage').textContent = message;
+      
+      document.getElementById('notifyActions').innerHTML = 
+        '<button type="button" class="notify-btn secondary" onclick="closeNotify()">Cancel</button>' +
+        '<button type="button" class="notify-btn primary" onclick="closeNotify(); if(window._confirmAction) window._confirmAction();">Confirm</button>';
+      
+      window._confirmAction = onConfirm || function(){};
+      modal.classList.add('active');
+    }
+    
+    // ============================================
+    // JAVASCRIPT
+    // ============================================
+    
+    let config = null;
+    let actionCount = 0;
+    let linkedAction = null;
+    
+    // Initialize on load
+    document.addEventListener('DOMContentLoaded', function() {
+      initializeForm();
+    });
+    
+    function initializeForm() {
+      // Prefer server-injected bootstrap config (faster + fewer RPCs).
+      try {
+        const bootstrap = (function() {
+          try {
+            const el = document.getElementById('bootstrapConfigJson');
+            const raw = String((el && (el.value !== undefined ? el.value : el.textContent)) || '').trim();
+            if (!raw || raw === 'null') return null;
+            const parsed = JSON.parse(raw);
+            return parsed && typeof parsed === 'object' ? parsed : null;
+          } catch (e) {
+            return null;
+          }
+        })();
+        if (bootstrap) {
+          config = bootstrap;
+          populateDropdowns();
+          setDefaultDates();
+          addActionItem(); // Add first action item
+          if (bootstrap.linkedAction) {
+            linkedAction = bootstrap.linkedAction;
+            showLinkedAction();
+          }
+          return;
+        }
+      } catch (e) {}
+
+      // Fallback: fetch config from server (optional linked action id if provided)
+      let actionId = '';
+      try {
+        const a = document.getElementById('bootstrapActionId');
+        actionId = String((a && (a.value !== undefined ? a.value : a.textContent)) || '').trim();
+      } catch (e) {
+        actionId = '';
+      }
+
+      google.script.run
+        .withSuccessHandler(function(data) {
+          config = data;
+          populateDropdowns();
+          setDefaultDates();
+          addActionItem(); // Add first action item
+          
+          // Check if linked to existing action
+          if (data.linkedAction) {
+            linkedAction = data.linkedAction;
+            showLinkedAction();
+          }
+        })
+        .withFailureHandler(function(error) {
+          showMessage('Error loading configuration: ' + error.message, 'error');
+        })
+        .getRcaFormConfig(actionId || '');
+    }
+    
+    function populateDropdowns() {
+      const plantSelect = document.getElementById('plant');
+      
+      if (config && config.plants) {
+        config.plants.forEach(function(plant) {
+          plantSelect.add(new Option(plant, plant));
+        });
+        
+        if (config.pilotPlant) {
+          plantSelect.value = config.pilotPlant;
+        }
+      }
+    }
+    
+    function setDefaultDates() {
+      const today = new Date().toISOString().split('T')[0];
+      document.getElementById('investigationDate').value = today;
+      
+      // Default due date: 2 weeks from now
+      const dueDate = new Date();
+      dueDate.setDate(dueDate.getDate() + 14);
+      document.getElementById('dueDate').value = dueDate.toISOString().split('T')[0];
+    }
+    
+    function showLinkedAction() {
+      document.getElementById('linkedInfo').style.display = 'block';
+      document.getElementById('linkedActionId').textContent = linkedAction.actionId;
+      document.getElementById('linkedIssue').textContent = linkedAction.issueDescription;
+      document.getElementById('linkedPlant').textContent = linkedAction.plant;
+      
+      // Pre-fill fields
+      document.getElementById('actionId').value = linkedAction.actionId;
+      document.getElementById('plant').value = linkedAction.plant;
+      document.getElementById('eventDescription').value = linkedAction.issueDescription;
+    }
+    
+    // Action Items Management
+    function addActionItem() {
+      actionCount++;
+      const container = document.getElementById('actionsContainer');
+      
+      const actionHtml = `
+        <div class="action-item" id="action_${actionCount}">
+          <div class="action-item-header">
+            <span class="action-number">Action #${actionCount}</span>
+            <button type="button" class="remove-action" onclick="removeActionItem(${actionCount})" ${actionCount === 1 ? 'style="display:none"' : ''}>×</button>
+          </div>
+          <div class="form-row">
+            <div class="form-group">
+              <label>Action Type</label>
+              <select id="actionType_${actionCount}">
+                <option value="Immediate">Immediate Correction</option>
+                <option value="Corrective">Corrective Action</option>
+                <option value="Preventive">Preventive Action</option>
+                <option value="Systemic">Systemic Improvement</option>
+              </select>
+            </div>
+            <div class="form-group">
+              <label>Priority</label>
+              <select id="actionPriority_${actionCount}">
+                <option value="High">High</option>
+                <option value="Medium">Medium</option>
+                <option value="Low">Low</option>
+              </select>
+            </div>
+          </div>
+          <div class="form-row">
+            <div class="form-group full-width">
+              <label>Action Description <span class="required">*</span></label>
+              <textarea id="actionDescription_${actionCount}" rows="2" placeholder="What needs to be done?"></textarea>
+            </div>
+          </div>
+          <div class="form-row">
+            <div class="form-group">
+              <label>Responsible Person</label>
+              <input type="text" id="actionResponsible_${actionCount}" placeholder="Who will complete this?">
+            </div>
+            <div class="form-group">
+              <label>Target Date</label>
+              <input type="date" id="actionDueDate_${actionCount}">
+            </div>
+            <div class="form-group">
+              <label>Status</label>
+              <select id="actionStatus_${actionCount}">
+                <option value="Open">Open</option>
+                <option value="In Progress">In Progress</option>
+                <option value="Complete">Complete</option>
+                <option value="Verified">Verified</option>
+              </select>
+            </div>
+          </div>
+        </div>
+      `;
+      
+      container.insertAdjacentHTML('beforeend', actionHtml);
+      
+      // Set default target date
+      const targetDate = new Date();
+      targetDate.setDate(targetDate.getDate() + 14);
+      document.getElementById(`actionDueDate_${actionCount}`).value = targetDate.toISOString().split('T')[0];
+    }
+    
+    function removeActionItem(id) {
+      const item = document.getElementById(`action_${id}`);
+      if (item) {
+        item.remove();
+      }
+    }
+    
+    function collectActions() {
+      const actions = [];
+      const items = document.querySelectorAll('.action-item');
+      
+      items.forEach(function(item) {
+        const id = item.id.replace('action_', '');
+        const description = document.getElementById(`actionDescription_${id}`);
+        
+        if (description && description.value.trim()) {
+          actions.push({
+            type: document.getElementById(`actionType_${id}`).value,
+            priority: document.getElementById(`actionPriority_${id}`).value,
+            description: description.value,
+            responsible: document.getElementById(`actionResponsible_${id}`).value,
+            dueDate: document.getElementById(`actionDueDate_${id}`).value,
+            status: document.getElementById(`actionStatus_${id}`).value
+          });
+        }
+      });
+      
+      return actions;
+    }
+    
+    function collectContributingFactors() {
+      const factors = [];
+      const checkboxes = document.querySelectorAll('.factor-item input[type="checkbox"]:checked');
+      
+      checkboxes.forEach(function(cb) {
+        factors.push(cb.value);
+      });
+      
+      const other = document.getElementById('otherFactors').value.trim();
+      if (other) {
+        factors.push('Other: ' + other);
+      }
+      
+      return factors;
+    }
+    
+    function validateForm() {
+      let valid = true;
+      const required = ['plant', 'investigationDate', 'leadInvestigator', 'eventDescription', 'rootCauseCategory', 'rootCauseStatement'];
+      
+      document.querySelectorAll('.error').forEach(function(el) {
+        el.classList.remove('error');
+      });
+      
+      required.forEach(function(field) {
+        const el = document.getElementById(field);
+        if (!el.value.trim()) {
+          el.classList.add('error');
+          valid = false;
+        }
+      });
+      
+      // Check at least one action
+      const actions = collectActions();
+      if (actions.length === 0) {
+        showMessage('Please add at least one corrective action', 'error');
+        valid = false;
+      }
+      
+      if (!valid) {
+        showMessage('Please fill in all required fields', 'error');
+      }
+      
+      return valid;
+    }
+    
+    function collectFormData() {
+      return {
+        rcaId: document.getElementById('rcaId').value,
+        actionId: document.getElementById('actionId').value,
+        plant: document.getElementById('plant').value,
+        investigationDate: document.getElementById('investigationDate').value,
+        leadInvestigator: document.getElementById('leadInvestigator').value,
+        investigationTeam: document.getElementById('investigationTeam').value,
+        eventDescription: document.getElementById('eventDescription').value,
+        eventDateTime: document.getElementById('eventDateTime').value,
+        eventDuration: document.getElementById('eventDuration').value,
+        productionImpact: document.getElementById('productionImpact').value,
+        safetyImpact: document.getElementById('safetyImpact').value,
+        why1: document.getElementById('why1').value,
+        why2: document.getElementById('why2').value,
+        why3: document.getElementById('why3').value,
+        why4: document.getElementById('why4').value,
+        why5: document.getElementById('why5').value,
+        rootCauseCategory: document.getElementById('rootCauseCategory').value,
+        rootCauseSubcategory: document.getElementById('rootCauseSubcategory').value,
+        rootCauseStatement: document.getElementById('rootCauseStatement').value,
+        contributingFactors: collectContributingFactors(),
+        correctiveActions: collectActions(),
+        rcaStatus: document.getElementById('rcaStatus').value,
+        dueDate: document.getElementById('dueDate').value,
+        reviewedBy: document.getElementById('reviewedBy').value,
+        reviewDate: document.getElementById('reviewDate').value,
+        lessonsLearned: document.getElementById('lessonsLearned').value,
+        notes: document.getElementById('notes').value
+      };
+    }
+    
+    function submitRca() {
+      if (!validateForm()) {
+        return;
+      }
+      
+      const btn = document.getElementById('submitBtn');
+      btn.disabled = true;
+      btn.innerHTML = '<span class="spinner"></span>Submitting...';
+      
+      const formData = collectFormData();
+      
+      google.script.run
+        .withSuccessHandler(function(result) {
+          if (result.success) {
+            showMessage('✅ RCA ' + result.rcaId + ' submitted successfully!', 'success');
+            document.getElementById('rcaId').value = result.rcaId;
+            
+            // Close after delay if opened from another form
+            if (linkedAction) {
+              setTimeout(function() {
+                google.script.host.close();
+              }, 2000);
+            }
+          } else {
+            showMessage('❌ Error: ' + result.error, 'error');
+          }
+          btn.disabled = false;
+          btn.innerHTML = 'Submit RCA';
+        })
+        .withFailureHandler(function(error) {
+          showMessage('❌ Error: ' + error.message, 'error');
+          btn.disabled = false;
+          btn.innerHTML = 'Submit RCA';
+        })
+        .processRcaSubmission(formData);
+    }
+    
+    function saveDraft() {
+      const formData = collectFormData();
+      formData.rcaStatus = 'Draft';
+      
+      google.script.run
+        .withSuccessHandler(function(result) {
+          if (result.success) {
+            showMessage('💾 Draft saved: ' + result.rcaId, 'info');
+            document.getElementById('rcaId').value = result.rcaId;
+          } else {
+            showMessage('Error saving draft: ' + result.error, 'error');
+          }
+        })
+        .withFailureHandler(function(error) {
+          showMessage('Error saving draft: ' + error.message, 'error');
+        })
+        .processRcaSubmission(formData);
+    }
+    
+    function clearForm() {
+      confirmNotify('Clear Form?', 'This will remove all entered data. Continue?', function() {
+        document.querySelectorAll('input:not([type="checkbox"]), textarea, select').forEach(function(el) {
+          if (el.type === 'select-one') {
+            el.selectedIndex = 0;
+          } else if (!el.readOnly) {
+            el.value = '';
+          }
+        });
+        
+        document.querySelectorAll('input[type="checkbox"]').forEach(function(el) {
+          el.checked = false;
+        });
+        
+        // Reset actions
+        document.getElementById('actionsContainer').innerHTML = '';
+        actionCount = 0;
+        addActionItem();
+        
+        setDefaultDates();
+        showMessage('Form cleared', 'info');
+      });
+    }
+    
+    function showMessage(text, type) {
+      const area = document.getElementById('messageArea');
+      area.innerHTML = '<div class="message ' + type + '">' + text + '</div>';
+      
+      if (type === 'success' || type === 'info') {
+        setTimeout(function() {
+          area.innerHTML = '';
+        }, 5000);
+      }
+    }
+  </script>
+</body>
+</html>

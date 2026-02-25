@@ -1,0 +1,421 @@
+<!DOCTYPE html>
+<html>
+<head>
+  <base target="_top">
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>MOC Tracker - ASU</title>
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body { font-family: 'Segoe UI', -apple-system, BlinkMacSystemFont, Arial, sans-serif; background: #f5f7fa; color: #2c3e50; line-height: 1.6; }
+    .container { display: flex; height: 100vh; overflow: hidden; }
+    .left-panel { width: 380px; background: white; border-right: 1px solid #e0e0e0; display: flex; flex-direction: column; }
+    .panel-header { background: linear-gradient(135deg, #27ae60 0%, #2ecc71 100%); color: white; padding: 20px; }
+    .panel-header h2 { font-size: 18px; font-weight: 600; margin-bottom: 5px; }
+    .panel-header p { font-size: 12px; opacity: 0.9; }
+    .filters { padding: 12px; background: #f8f9fa; border-bottom: 1px solid #e0e0e0; display: flex; gap: 10px; }
+    .filters select { flex: 1; padding: 8px; border: 1px solid #ddd; border-radius: 4px; font-size: 13px; }
+    .moc-list { flex: 1; overflow-y: auto; padding: 10px; }
+    .moc-item { background: white; border: 1px solid #e0e0e0; border-radius: 8px; padding: 12px; margin-bottom: 10px; cursor: pointer; transition: all 0.2s; }
+    .moc-item:hover { border-color: #27ae60; box-shadow: 0 2px 8px rgba(39, 174, 96, 0.15); }
+    .moc-item.selected { border-color: #27ae60; background: #f0fff4; }
+    .moc-id { font-weight: 600; color: #27ae60; font-size: 14px; }
+    .moc-title { font-size: 13px; color: #2c3e50; margin: 4px 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .moc-meta { display: flex; justify-content: space-between; font-size: 11px; color: #7f8c8d; }
+    .moc-status { padding: 2px 8px; border-radius: 10px; font-size: 10px; font-weight: 600; }
+    .status-open { background: #e3f2fd; color: #1976d2; }
+    .status-inprogress { background: #fff3e0; color: #f57c00; }
+    .status-complete { background: #e8f5e9; color: #388e3c; }
+    .status-closed { background: #f5f5f5; color: #757575; }
+    .empty-state { text-align: center; padding: 40px 20px; color: #95a5a6; }
+    .empty-icon { font-size: 48px; margin-bottom: 10px; }
+    .right-panel { flex: 1; display: flex; flex-direction: column; background: #f8f9fa; overflow: hidden; }
+    .form-header { background: white; padding: 15px 25px; border-bottom: 1px solid #e0e0e0; display: flex; justify-content: space-between; align-items: center; }
+    .form-header h3 { font-size: 16px; color: #2c3e50; }
+    .form-body { flex: 1; padding: 25px; overflow-y: auto; }
+    .form-section { background: white; border-radius: 8px; padding: 20px; margin-bottom: 20px; box-shadow: 0 1px 3px rgba(0,0,0,0.08); }
+    .section-title { font-size: 14px; font-weight: 600; color: #27ae60; margin-bottom: 15px; padding-bottom: 8px; border-bottom: 1px solid #eee; }
+    .form-row { display: flex; gap: 15px; margin-bottom: 12px; }
+    .form-group { flex: 1; }
+    .form-group.full-width { flex: 100%; }
+    .form-group label { display: block; font-weight: 600; margin-bottom: 5px; font-size: 13px; color: #2c3e50; }
+    .required { color: #e74c3c; }
+    .form-group input, .form-group select, .form-group textarea { width: 100%; padding: 10px 12px; border: 1px solid #ddd; border-radius: 6px; font-size: 14px; }
+    .form-group input:focus, .form-group select:focus, .form-group textarea:focus { border-color: #27ae60; outline: none; box-shadow: 0 0 0 3px rgba(39, 174, 96, 0.15); }
+    .form-group textarea { resize: vertical; min-height: 80px; }
+    .hint-text { font-size: 11px; color: #7f8c8d; margin-top: 3px; }
+    .btn { padding: 10px 20px; border: none; border-radius: 6px; font-size: 14px; font-weight: 600; cursor: pointer; transition: all 0.2s; }
+    .btn-primary { background: linear-gradient(135deg, #27ae60 0%, #2ecc71 100%); color: white; }
+    .btn-primary:hover { opacity: 0.9; }
+    .btn-secondary { background: #f1f1f1; color: #333; }
+    .btn-secondary:hover { background: #e0e0e0; }
+    .btn:disabled { opacity: 0.6; cursor: not-allowed; }
+    .form-footer { background: white; padding: 15px 25px; border-top: 1px solid #e0e0e0; display: flex; justify-content: space-between; }
+    .footer-buttons { display: flex; gap: 10px; }
+    .message { padding: 12px 16px; border-radius: 6px; margin-bottom: 15px; font-size: 14px; }
+    .message.success { background: #d4edda; color: #155724; border: 1px solid #c3e6cb; }
+    .message.error { background: #f8d7da; color: #721c24; border: 1px solid #f5c6cb; }
+    .error { border-color: #e74c3c !important; }
+    .linked-actions { margin-top: 5px; }
+    .linked-action-chip { display: inline-block; background: #e8f5e9; color: #27ae60; padding: 4px 10px; border-radius: 15px; font-size: 12px; margin: 3px; }
+    .add-link-btn { display: inline-block; background: #f0f0f0; color: #666; padding: 4px 10px; border-radius: 15px; font-size: 12px; margin: 3px; cursor: pointer; border: 1px dashed #ccc; }
+    .add-link-btn:hover { background: #e0e0e0; }
+    .spinner { display: inline-block; width: 14px; height: 14px; border: 2px solid #fff; border-radius: 50%; border-top-color: transparent; animation: spin 0.8s linear infinite; margin-right: 8px; }
+    @keyframes spin { to { transform: rotate(360deg); } }
+  </style>
+</head>
+<body>
+  <!-- Server-injected bootstrap config to avoid an extra google.script.run call -->
+  <textarea id="bootstrapConfigJson" style="display:none;"><?!= (typeof bootstrapConfig !== 'undefined' && bootstrapConfig) ? JSON.stringify(bootstrapConfig) : 'null' ?></textarea>
+  <div class="container">
+    <div class="left-panel">
+      <div class="panel-header">
+        <h2>📝 MOC Tracker</h2>
+        <p>Management of Change</p>
+      </div>
+      <div class="filters">
+        <select id="filterPlant"><option value="">All Plants</option></select>
+        <select id="filterStatus">
+          <option value="">All Status</option>
+          <option value="Open">Open</option>
+          <option value="In Progress">In Progress</option>
+          <option value="Complete">Complete</option>
+          <option value="Closed">Closed</option>
+        </select>
+      </div>
+      <div class="moc-list" id="mocList">
+        <div class="empty-state"><div class="empty-icon">📋</div><div>No MOCs found.<br>Click "New MOC" to add one.</div></div>
+      </div>
+      <div style="padding: 15px; border-top: 1px solid #e0e0e0;">
+        <button class="btn btn-primary" onclick="newMoc()" style="width: 100%;">+ New MOC</button>
+      </div>
+    </div>
+    
+    <div class="right-panel">
+      <div class="form-header">
+        <h3 id="formTitle">➕ New MOC</h3>
+        <div id="mocIdBadge" style="display: none;">
+          <span style="background: #27ae60; color: white; padding: 4px 12px; border-radius: 15px; font-size: 13px;"></span>
+        </div>
+      </div>
+      
+      <div class="form-body">
+        <div id="messageArea"></div>
+        
+        <div class="form-section">
+          <div class="section-title">📋 Basic Information</div>
+          <div class="form-row">
+            <div class="form-group">
+              <label>MOC Number <span class="required">*</span></label>
+              <input type="text" id="mocNumber" placeholder="MOC-2025-0001">
+            </div>
+            <div class="form-group">
+              <label>Plant <span class="required">*</span></label>
+              <select id="plant" required><option value="">Select Plant...</option></select>
+            </div>
+          </div>
+          <div class="form-row">
+            <div class="form-group full-width">
+              <label>Title <span class="required">*</span></label>
+              <input type="text" id="mocTitle" placeholder="Brief title describing the change" required>
+            </div>
+          </div>
+          <div class="form-row">
+            <div class="form-group full-width">
+              <label>Description <span class="required">*</span></label>
+              <textarea id="description" rows="3" placeholder="Description of the change..." required></textarea>
+            </div>
+          </div>
+        </div>
+        
+        <div class="form-section">
+          <div class="section-title">📅 Status & Assignment</div>
+          <div class="form-row">
+            <div class="form-group">
+              <label>Status</label>
+              <select id="status">
+                <option value="Open">Open</option>
+                <option value="In Progress">In Progress</option>
+                <option value="Complete">Complete</option>
+                <option value="Closed">Closed</option>
+              </select>
+            </div>
+            <div class="form-group">
+              <label>Assigned To</label>
+              <input type="text" id="assignedTo" placeholder="Person responsible">
+            </div>
+          </div>
+          <div class="form-row">
+            <div class="form-group">
+              <label>Created By</label>
+              <input type="text" id="createdBy" readonly>
+            </div>
+            <div class="form-group">
+              <label>Created Date</label>
+              <input type="date" id="createdDate" readonly>
+            </div>
+          </div>
+        </div>
+        
+        <div class="form-section">
+          <div class="section-title">🔗 Links</div>
+          <div class="form-row">
+            <div class="form-group">
+              <label>Linked Action IDs</label>
+              <div class="linked-actions" id="linkedActions">
+                <span class="add-link-btn" onclick="addLinkedAction()">+ Link Action</span>
+              </div>
+            </div>
+            <div class="form-group">
+              <label>Related MOC</label>
+              <input type="text" id="relatedMoc" placeholder="MOC-2025-####">
+              <span class="hint-text">If this supersedes another MOC</span>
+            </div>
+          </div>
+        </div>
+        
+        <div class="form-section">
+          <div class="section-title">📝 Work Performed & Notes</div>
+          <div class="form-row">
+            <div class="form-group full-width">
+              <label>Work Performed</label>
+              <textarea id="workPerformed" rows="3" placeholder="Description of work completed..."></textarea>
+            </div>
+          </div>
+          <div class="form-row">
+            <div class="form-group full-width">
+              <label>Notes</label>
+              <textarea id="notes" rows="2" placeholder="Additional notes..."></textarea>
+            </div>
+          </div>
+        </div>
+      </div>
+      
+      <div class="form-footer">
+        <button type="button" class="btn btn-secondary" onclick="clearForm()">Clear</button>
+        <div class="footer-buttons">
+          <button type="button" class="btn btn-secondary" onclick="google.script.host.close()">Cancel</button>
+          <button type="button" class="btn btn-primary" id="submitBtn" onclick="saveMoc()">Save MOC</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    let config = null, mocs = [], selectedMocId = null, linkedActionIds = [];
+    
+    document.addEventListener('DOMContentLoaded', initializeForm);
+    
+    function initializeForm() {
+      // Prefer server-injected bootstrap config (faster + fewer RPCs).
+      try {
+        const bootstrap = (function() {
+          try {
+            const el = document.getElementById('bootstrapConfigJson');
+            const raw = String((el && (el.value !== undefined ? el.value : el.textContent)) || '').trim();
+            if (!raw || raw === 'null') return null;
+            const parsed = JSON.parse(raw);
+            return parsed && typeof parsed === 'object' ? parsed : null;
+          } catch (e) {
+            return null;
+          }
+        })();
+        if (bootstrap) {
+          config = bootstrap;
+          populateDropdowns();
+          setDefaults();
+          loadMocs();
+          return;
+        }
+      } catch (e) {}
+
+      google.script.run.withSuccessHandler(function(data) {
+        config = data;
+        populateDropdowns();
+        setDefaults();
+        loadMocs();
+      }).withFailureHandler(function(error) {
+        showMessage('Error loading: ' + error.message, 'error');
+      }).getMocFormConfig();
+    }
+    
+    function populateDropdowns() {
+      const plantSelect = document.getElementById('plant');
+      const filterPlant = document.getElementById('filterPlant');
+      config.plants.forEach(function(p) {
+        plantSelect.add(new Option(p, p));
+        filterPlant.add(new Option(p, p));
+      });
+      if (config.pilotPlant) plantSelect.value = config.pilotPlant;
+      document.getElementById('filterPlant').addEventListener('change', filterMocs);
+      document.getElementById('filterStatus').addEventListener('change', filterMocs);
+    }
+    
+    function setDefaults() {
+      document.getElementById('createdBy').value = config.currentUser || '';
+      document.getElementById('createdDate').value = new Date().toISOString().split('T')[0];
+    }
+    
+    function loadMocs() {
+      google.script.run.withSuccessHandler(function(data) {
+        mocs = data || [];
+        renderMocList();
+      }).withFailureHandler(function(error) {
+        console.error('Error loading MOCs:', error);
+      }).getAllMocs();
+    }
+    
+    function renderMocList() {
+      const list = document.getElementById('mocList');
+      const filterPlant = document.getElementById('filterPlant').value;
+      const filterStatus = document.getElementById('filterStatus').value;
+      let filtered = mocs.filter(function(moc) {
+        if (filterPlant && moc.plant !== filterPlant) return false;
+        if (filterStatus && moc.status !== filterStatus) return false;
+        return true;
+      });
+      if (filtered.length === 0) {
+        list.innerHTML = '<div class="empty-state"><div class="empty-icon">📋</div><div>No MOCs found</div></div>';
+        return;
+      }
+      list.innerHTML = filtered.map(function(moc) {
+        const statusClass = 'status-' + moc.status.toLowerCase().replace(/\s+/g, '');
+        return '<div class="moc-item' + (selectedMocId === moc.mocNumber ? ' selected' : '') + '" onclick="selectMoc(\'' + moc.mocNumber + '\')">' +
+          '<div class="moc-id">' + moc.mocNumber + '</div>' +
+          '<div class="moc-title">' + (moc.title || 'Untitled') + '</div>' +
+          '<div class="moc-meta"><span>' + moc.plant + '</span><span class="moc-status ' + statusClass + '">' + moc.status + '</span></div></div>';
+      }).join('');
+    }
+    
+    function filterMocs() { renderMocList(); }
+    
+    function selectMoc(mocNumber) {
+      selectedMocId = mocNumber;
+      const moc = mocs.find(m => m.mocNumber === mocNumber);
+      if (moc) {
+        populateForm(moc);
+        document.getElementById('formTitle').textContent = '✏️ Edit MOC';
+        const badge = document.getElementById('mocIdBadge');
+        badge.style.display = 'block';
+        badge.querySelector('span').textContent = mocNumber;
+      }
+      renderMocList();
+    }
+    
+    function populateForm(moc) {
+      document.getElementById('mocNumber').value = moc.mocNumber || '';
+      document.getElementById('plant').value = moc.plant || '';
+      document.getElementById('mocTitle').value = moc.title || '';
+      document.getElementById('description').value = moc.description || '';
+      document.getElementById('status').value = moc.status || 'Open';
+      document.getElementById('assignedTo').value = moc.assignedTo || '';
+      document.getElementById('createdBy').value = moc.createdBy || '';
+      document.getElementById('createdDate').value = moc.createdDate || '';
+      document.getElementById('relatedMoc').value = moc.relatedMoc || '';
+      document.getElementById('workPerformed').value = moc.workPerformed || '';
+      document.getElementById('notes').value = moc.notes || '';
+      linkedActionIds = moc.linkedActions || [];
+      renderLinkedActions();
+    }
+    
+    function newMoc() {
+      selectedMocId = null;
+      clearForm();
+      document.getElementById('formTitle').textContent = '➕ New MOC';
+      document.getElementById('mocIdBadge').style.display = 'none';
+      renderMocList();
+    }
+    
+    function addLinkedAction() {
+      const actionId = prompt('Enter Action ID to link (e.g., E-BOZR-25-0001):');
+      if (actionId && actionId.trim()) {
+        linkedActionIds.push(actionId.trim());
+        renderLinkedActions();
+      }
+    }
+    
+    function removeLinkedAction(index) {
+      linkedActionIds.splice(index, 1);
+      renderLinkedActions();
+    }
+    
+    function renderLinkedActions() {
+      const container = document.getElementById('linkedActions');
+      let html = linkedActionIds.map(function(id, idx) {
+        return '<span class="linked-action-chip">' + id + ' <span onclick="removeLinkedAction(' + idx + ')" style="cursor:pointer;">&times;</span></span>';
+      }).join('');
+      html += '<span class="add-link-btn" onclick="addLinkedAction()">+ Link Action</span>';
+      container.innerHTML = html;
+    }
+    
+    function saveMoc() {
+      const btn = document.getElementById('submitBtn');
+      if (!validateForm()) return;
+      const formData = {
+        mocNumber: document.getElementById('mocNumber').value,
+        plant: document.getElementById('plant').value,
+        title: document.getElementById('mocTitle').value,
+        description: document.getElementById('description').value,
+        status: document.getElementById('status').value,
+        assignedTo: document.getElementById('assignedTo').value,
+        createdBy: document.getElementById('createdBy').value,
+        createdDate: document.getElementById('createdDate').value,
+        linkedActions: linkedActionIds,
+        relatedMoc: document.getElementById('relatedMoc').value,
+        workPerformed: document.getElementById('workPerformed').value,
+        notes: document.getElementById('notes').value,
+        isUpdate: !!selectedMocId
+      };
+      btn.disabled = true;
+      btn.innerHTML = '<span class="spinner"></span>Saving...';
+      google.script.run.withSuccessHandler(function(result) {
+        if (result.success) {
+          showMessage('✅ MOC ' + result.mocNumber + ' saved!', 'success');
+          loadMocs();
+          if (!selectedMocId) {
+            selectedMocId = result.mocNumber;
+            document.getElementById('formTitle').textContent = '✏️ Edit MOC';
+            const badge = document.getElementById('mocIdBadge');
+            badge.style.display = 'block';
+            badge.querySelector('span').textContent = result.mocNumber;
+          }
+        } else {
+          showMessage('❌ ' + result.error, 'error');
+        }
+        btn.disabled = false;
+        btn.innerHTML = 'Save MOC';
+      }).withFailureHandler(function(error) {
+        showMessage('❌ ' + error.message, 'error');
+        btn.disabled = false;
+        btn.innerHTML = 'Save MOC';
+      }).saveMoc(formData);
+    }
+    
+    function validateForm() {
+      const required = ['mocNumber', 'plant', 'mocTitle', 'description'];
+      let valid = true;
+      document.querySelectorAll('.error').forEach(el => el.classList.remove('error'));
+      required.forEach(function(field) {
+        const el = document.getElementById(field);
+        if (!el.value.trim()) { el.classList.add('error'); valid = false; }
+      });
+      if (!valid) showMessage('Please fill in all required fields', 'error');
+      return valid;
+    }
+    
+    function clearForm() {
+      ['mocNumber', 'mocTitle', 'description', 'assignedTo', 'relatedMoc', 'workPerformed', 'notes'].forEach(id => document.getElementById(id).value = '');
+      document.getElementById('status').value = 'Open';
+      linkedActionIds = [];
+      renderLinkedActions();
+      setDefaults();
+      document.getElementById('messageArea').innerHTML = '';
+    }
+    
+    function showMessage(text, type) {
+      document.getElementById('messageArea').innerHTML = '<div class="message ' + type + '">' + text + '</div>';
+      if (type === 'success') setTimeout(() => document.getElementById('messageArea').innerHTML = '', 4000);
+    }
+  </script>
+</body>
+</html>

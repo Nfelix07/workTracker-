@@ -1,0 +1,1500 @@
+<!DOCTYPE html>
+<? var __FORM_CONTEXT__ = typeof formContext === 'undefined' ? {} : formContext; ?>
+<html>
+<head>
+  <base target="_top">
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Quick Entry - ASU Tracker</title>
+  
+  <style>
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+    
+    body {
+      font-family: 'Segoe UI', Arial, sans-serif;
+      font-size: 14px;
+      line-height: 1.5;
+      color: #333;
+      background: linear-gradient(135deg, #f5f7fa 0%, #e4e8ec 100%);
+      min-height: 100vh;
+      padding: 20px;
+    }
+    
+    .form-container {
+      background: #ffffff;
+      border-radius: 12px;
+      box-shadow: 0 4px 20px rgba(0, 0, 0, 0.1);
+      padding: 25px 30px;
+      max-width: 820px;
+      margin: 0 auto;
+    }
+    
+    .form-header {
+      text-align: center;
+      margin-bottom: 25px;
+      padding-bottom: 15px;
+      border-bottom: 2px solid #006272;
+    }
+    
+    .form-header h1 {
+      color: #006272;
+      font-size: 24px;
+      font-weight: 600;
+      margin-bottom: 5px;
+    }
+    
+    .form-header .subtitle {
+      color: #666;
+      font-size: 13px;
+    }
+    
+    /* Confirmation Modal */
+    .confirm-modal-overlay {
+      display: none;
+      position: fixed;
+      top: 0;
+      left: 0;
+      right: 0;
+      bottom: 0;
+      background: rgba(0, 0, 0, 0.5);
+      z-index: 1000;
+      justify-content: center;
+      align-items: center;
+    }
+    
+    .confirm-modal-overlay.active {
+      display: flex;
+    }
+    
+    .confirm-modal {
+      background: white;
+      border-radius: 12px;
+      padding: 24px;
+      max-width: 400px;
+      width: 90%;
+      box-shadow: 0 10px 40px rgba(0, 0, 0, 0.2);
+      text-align: center;
+    }
+    
+    .confirm-modal-icon {
+      font-size: 48px;
+      margin-bottom: 16px;
+    }
+    
+    .confirm-modal h3 {
+      margin: 0 0 8px 0;
+      color: #2c3e50;
+      font-size: 20px;
+    }
+    
+    .confirm-modal p {
+      margin: 0 0 20px 0;
+      color: #666;
+      font-size: 14px;
+    }
+    
+    .confirm-modal-actions {
+      display: flex;
+      gap: 12px;
+      justify-content: center;
+    }
+    
+    .confirm-modal-btn {
+      padding: 10px 24px;
+      border-radius: 6px;
+      font-size: 14px;
+      font-weight: 500;
+      cursor: pointer;
+      border: none;
+      transition: all 0.2s;
+    }
+    
+    .confirm-modal-btn.primary {
+      background: #006272;
+      color: white;
+    }
+    
+    .confirm-modal-btn.primary:hover {
+      background: #004d5a;
+    }
+    
+    .confirm-modal-btn.secondary {
+      background: #e0e0e0;
+      color: #333;
+    }
+    
+    .confirm-modal-btn.secondary:hover {
+      background: #d0d0d0;
+    }
+    
+    .form-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 18px;
+    }
+    
+    .form-group {
+      margin-bottom: 0;
+    }
+    
+    .form-group.full-width {
+      grid-column: span 2;
+    }
+    
+    .form-group label {
+      display: block;
+      font-weight: 600;
+      color: #333;
+      margin-bottom: 6px;
+      font-size: 13px;
+    }
+    
+    .form-group label .required {
+      color: #cc0000;
+      margin-left: 2px;
+    }
+    
+    .form-group label .optional {
+      color: #999;
+      font-weight: normal;
+      font-size: 11px;
+    }
+    
+    input[type="text"],
+    input[type="date"],
+    select,
+    textarea {
+      width: 100%;
+      padding: 10px 12px;
+      border: 1px solid #ddd;
+      border-radius: 6px;
+      font-size: 14px;
+      font-family: inherit;
+      transition: all 0.2s ease;
+      background: #fff;
+    }
+    
+    input[type="text"]:hover,
+    input[type="date"]:hover,
+    select:hover,
+    textarea:hover {
+      border-color: #bbb;
+    }
+    
+    input[type="text"]:focus,
+    input[type="date"]:focus,
+    select:focus,
+    textarea:focus {
+      outline: none;
+      border-color: #006272;
+      box-shadow: 0 0 0 3px rgba(0, 98, 114, 0.15);
+    }
+    
+    textarea {
+      min-height: 90px;
+      resize: vertical;
+    }
+    
+    select {
+      cursor: pointer;
+      appearance: none;
+      background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='12' viewBox='0 0 12 12'%3E%3Cpath fill='%23333' d='M6 8L1 3h10z'/%3E%3C/svg%3E");
+      background-repeat: no-repeat;
+      background-position: right 12px center;
+      padding-right: 35px;
+    }
+    
+    .helper-text {
+      font-size: 11px;
+      color: #777;
+      margin-top: 4px;
+    }
+    
+    .char-count {
+      text-align: right;
+      font-size: 11px;
+      color: #999;
+      margin-top: 4px;
+    }
+    
+    .char-count.warning {
+      color: #ff9800;
+    }
+    
+    .char-count.danger {
+      color: #cc0000;
+    }
+    
+    .form-group.has-error input,
+    .form-group.has-error select,
+    .form-group.has-error textarea {
+      border-color: #cc0000;
+      background-color: #fff8f8;
+    }
+    
+    .error-message {
+      color: #cc0000;
+      font-size: 12px;
+      margin-top: 4px;
+      display: none;
+    }
+    
+    .form-group.has-error .error-message {
+      display: block;
+    }
+    
+    .conditional-section {
+      margin-top: 25px;
+      padding: 18px 20px;
+      border: 1px solid #dce9ec;
+      border-radius: 10px;
+      background: #f7fcfd;
+    }
+    
+    .conditional-section.hidden {
+      display: none;
+    }
+    
+    .section-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: baseline;
+      margin-bottom: 15px;
+    }
+    
+    .section-title {
+      font-weight: 600;
+      color: #004d5a;
+    }
+    
+    .section-subtitle {
+      font-size: 12px;
+      color: #5a6b73;
+    }
+    
+    .hidden {
+      display: none !important;
+    }
+    
+    .button-group {
+      display: flex;
+      justify-content: flex-end;
+      gap: 12px;
+      margin-top: 25px;
+      padding-top: 20px;
+      border-top: 1px solid #eee;
+    }
+    
+    .btn {
+      padding: 12px 24px;
+      font-size: 14px;
+      font-weight: 600;
+      border: none;
+      border-radius: 6px;
+      cursor: pointer;
+      transition: all 0.2s ease;
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+    }
+    
+    .btn-primary {
+      background: #006272;
+      color: white;
+    }
+    
+    .btn-primary:hover {
+      background: #004d5a;
+      transform: translateY(-1px);
+      box-shadow: 0 4px 12px rgba(0, 98, 114, 0.3);
+    }
+    
+    .btn-primary:active {
+      transform: translateY(0);
+    }
+    
+    .btn-primary:disabled {
+      background: #ccc;
+      cursor: not-allowed;
+      transform: none;
+      box-shadow: none;
+    }
+    
+    .btn-secondary {
+      background: #f5f5f5;
+      color: #333;
+      border: 1px solid #ddd;
+    }
+    
+    .btn-secondary:hover {
+      background: #e8e8e8;
+    }
+    
+    #status {
+      margin-top: 15px;
+      padding: 12px 15px;
+      border-radius: 6px;
+      display: none;
+      align-items: center;
+      gap: 10px;
+    }
+    
+    #status.show {
+      display: flex;
+    }
+    
+    #status.success {
+      background: #d4edda;
+      color: #155724;
+      border: 1px solid #c3e6cb;
+    }
+    
+    #status.error {
+      background: #f8d7da;
+      color: #721c24;
+      border: 1px solid #f5c6cb;
+    }
+    
+    #status.loading {
+      background: #fff3cd;
+      color: #856404;
+      border: 1px solid #ffeeba;
+    }
+    
+    .status-icon {
+      font-size: 18px;
+    }
+    
+    .spinner {
+      width: 18px;
+      height: 18px;
+      border: 2px solid #856404;
+      border-top-color: transparent;
+      border-radius: 50%;
+      animation: spin 0.8s linear infinite;
+    }
+    
+    @keyframes spin {
+      to { transform: rotate(360deg); }
+    }
+    
+    .duplicate-warning {
+      background: #fff3e0;
+      border: 1px solid #ffcc80;
+      border-radius: 6px;
+      padding: 12px;
+      margin-bottom: 15px;
+      display: none;
+    }
+    
+    .duplicate-warning.show {
+      display: block;
+    }
+    
+    .duplicate-warning h4 {
+      color: #e65100;
+      margin-bottom: 8px;
+      font-size: 14px;
+    }
+    
+    .duplicate-warning ul {
+      margin: 0;
+      padding-left: 20px;
+      font-size: 13px;
+    }
+    
+    @media (max-width: 640px) {
+      .form-grid {
+        grid-template-columns: 1fr;
+      }
+      
+      .form-group.full-width {
+        grid-column: span 1;
+      }
+      
+      .button-group {
+        flex-direction: column;
+      }
+      
+      .btn {
+        width: 100%;
+        justify-content: center;
+      }
+    }
+  </style>
+</head>
+
+<body data-plant="<?= __FORM_CONTEXT__.plant || '' ?>" data-zone="<?= __FORM_CONTEXT__.zone || '' ?>" data-filter-by-zone="<?= __FORM_CONTEXT__.filterByZone || false ?>">
+  <!-- Server-injected bootstrap options to avoid an extra google.script.run round-trip -->
+  <textarea id="bootstrapOptionsJson" style="display:none;"><?!= (typeof bootstrapOptions !== 'undefined' && bootstrapOptions) ? JSON.stringify(bootstrapOptions) : 'null' ?></textarea>
+  <div class="form-container">
+    <div class="form-header">
+      <h1>⚡ Quick Entry</h1>
+      <div class="subtitle">Streamlined issue capture with smart conditional logic</div>
+    </div>
+    
+    <div id="duplicateWarning" class="duplicate-warning">
+      <h4>⚠️ Possible Duplicate Detected</h4>
+      <p>Similar entries found:</p>
+      <ul id="duplicateList"></ul>
+      <p style="margin-top: 8px; font-size: 12px;">Please verify this is a new issue before submitting.</p>
+    </div>
+    
+    <form id="quickEntryForm" novalidate>
+      <div class="form-grid">
+        <div class="form-group full-width" id="plantGroup">
+          <label for="plant">Plant <span class="required">*</span></label>
+          <select id="plant" required>
+            <option value="">Select Plant...</option>
+          </select>
+          <div class="error-message" data-default-message="Please select a plant">Please select a plant</div>
+        </div>
+        
+        <div class="form-group" id="sourceTypeGroup">
+          <label for="sourceType">Source Type <span class="required">*</span></label>
+          <select id="sourceType" required>
+            <option value="">Select Source Type...</option>
+          </select>
+          <div class="helper-text">BW, TAR, EM, AH, AU, IN, PM, PR</div>
+          <div class="error-message" data-default-message="Please select a source type">Please select a source type</div>
+        </div>
+        
+        <div class="form-group" id="systemTagGroup">
+          <label for="systemTag">System Tag <span class="required">*</span></label>
+          <input type="text" id="systemTag" placeholder="Equipment or area (e.g., Feed Compressor, FIC-7038)" maxlength="100" required>
+          <div class="error-message" data-default-message="System tag is required">System tag is required (2-100 characters)</div>
+        </div>
+        
+        <div class="form-group" id="categoryGroup">
+          <label for="category">Category Type <span class="required">*</span></label>
+          <select id="category" required>
+            <option value="">Select Category Type...</option>
+          </select>
+          <div class="error-message" data-default-message="Please select a category">Please select a category</div>
+        </div>
+        
+        <div class="form-group" id="subCategoryGroup">
+          <label for="subCategory">Sub-Category <span class="optional">(optional)</span></label>
+          <select id="subCategory" disabled>
+            <option value="">Select category first</option>
+          </select>
+          <div class="error-message" data-default-message="Select a valid sub-category">Select a valid sub-category</div>
+        </div>
+        
+        <div class="form-group" id="productionImpactGroup">
+          <label for="productionImpact">Production Impact <span class="required">*</span></label>
+          <select id="productionImpact" required>
+            <option value="">Select Impact...</option>
+          </select>
+          <div class="error-message" data-default-message="Please select production impact">Please select production impact</div>
+        </div>
+        
+        <div class="form-group" id="responsibleGroup">
+          <label for="responsible">Responsible Party <span class="required">*</span></label>
+          <select id="responsible" required>
+            <option value="">Select Responsible...</option>
+          </select>
+          <div class="error-message" data-default-message="Please select responsible party">Please select responsible party</div>
+        </div>
+        
+        <div class="form-group" id="targetDateGroup">
+          <label for="targetDate">Target Date <span class="required">*</span></label>
+          <input type="date" id="targetDate" required>
+          <div class="error-message" data-default-message="Please select a valid target date">Please select a valid target date</div>
+        </div>
+        
+        <div class="form-group" id="priorityGroup">
+          <label for="priority">Priority <span class="required">*</span></label>
+          <select id="priority" required>
+            <option value="">Select Priority...</option>
+          </select>
+          <div class="error-message" data-default-message="Please select a priority">Please select a priority</div>
+        </div>
+        
+        <div class="form-group full-width" id="issueDescriptionGroup">
+          <label for="issueDescription">Issue Description <span class="required">*</span></label>
+          <textarea id="issueDescription" placeholder="Describe the issue clearly (min 10 characters)" maxlength="500" required></textarea>
+          <div class="char-count"><span id="issueCharCount">0</span> / 500</div>
+          <div class="error-message" data-default-message="Description must be 10-500 characters">Description must be 10-500 characters</div>
+        </div>
+        
+        <div class="form-group full-width" id="immediateActionGroup">
+          <label for="immediateAction">Immediate Action <span class="required" id="immediateActionRequired">*</span><span class="optional" id="immediateActionOptional" style="display:none">(optional)</span></label>
+          <textarea id="immediateAction" placeholder="Document the action taken or planned (min 10 characters when required)" maxlength="500" required></textarea>
+          <div class="char-count"><span id="actionCharCount">0</span> / 500</div>
+          <div class="error-message" data-default-message="Action must be 10-500 characters">Action must be 10-500 characters</div>
+        </div>
+        
+        <div class="form-group full-width" id="notesGroup">
+          <label for="notes">Notes / Comments <span class="optional">(optional)</span></label>
+          <textarea id="notes" placeholder="Additional notes or comments (optional)" maxlength="500"></textarea>
+          <div class="char-count"><span id="notesCharCount">0</span> / 500</div>
+          <div class="error-message" data-default-message="Notes must be under 500 characters">Notes must be under 500 characters</div>
+        </div>
+      </div>
+
+      <!-- ROCC Support Section - Always Visible -->
+      <div class="conditional-section" id="roccSection">
+        <div class="section-header">
+          <div class="section-title">📡 ROCC Support</div>
+          <div class="section-subtitle">Remote Operations Control Center assistance</div>
+        </div>
+        <div class="form-grid">
+          <div class="form-group" id="roccSupportGroup">
+            <label for="roccSupport">ROCC Support Needed? <span class="optional">(optional)</span></label>
+            <select id="roccSupport" onchange="handleRoccSupportChange(this.value)">
+              <option value="">Select...</option>
+              <option value="Yes">Yes - ROCC assistance required</option>
+              <option value="No">No - Handled locally</option>
+            </select>
+            <div class="helper-text">Select Yes to escalate to ROCC Dashboard</div>
+          </div>
+
+          <div class="form-group hidden" id="roccTypeGroup">
+            <label for="roccType">ROCC Support Type</label>
+            <input type="text" id="roccType" readonly placeholder="Click to select..." onclick="showRoccTypeModal()">
+            <input type="hidden" id="roccTypeValue">
+          </div>
+
+          <div class="form-group full-width hidden" id="roccNotesGroup">
+            <label for="roccNotes">ROCC Notes <span class="optional">(optional)</span></label>
+            <input type="text" id="roccNotes" placeholder="Additional details for ROCC team..." maxlength="200">
+          </div>
+        </div>
+      </div>
+
+      <div class="conditional-section hidden" id="conditionalSection">
+        <div class="section-header">
+          <div class="section-title">Additional Tracking</div>
+          <div class="section-subtitle">Optional fields shown based on category</div>
+        </div>
+        <div class="form-grid">
+          <div class="form-group hidden" id="woNumberGroup">
+            <label for="woNumber">Work Order # <span class="optional">(optional)</span></label>
+            <input type="text" id="woNumber" placeholder="SAP Work Order #" maxlength="50">
+            <div class="error-message" data-default-message="WO # must be 1-50 characters">WO # must be 1-50 characters</div>
+          </div>
+          
+          <div class="form-group hidden" id="woStatusGroup">
+            <label for="woStatus">WO Status <span class="optional">(optional)</span></label>
+            <select id="woStatus">
+              <option value="">Select...</option>
+              <option value="Not Started">Not Started</option>
+              <option value="In Progress">In Progress</option>
+              <option value="Complete">Complete</option>
+              <option value="Cancelled">Cancelled</option>
+              <option value="On Hold">On Hold</option>
+            </select>
+          </div>
+          
+          <div class="form-group hidden" id="mocSapNumberGroup">
+            <label for="mocSapNumber">MOC SAP# <span class="optional">(optional)</span></label>
+            <input type="text" id="mocSapNumber" placeholder="SAP MOC #" maxlength="50">
+            <div class="error-message" data-default-message="MOC SAP# must be 1-50 characters">MOC SAP# must be 1-50 characters</div>
+          </div>
+          
+          <div class="form-group hidden" id="mocStatusGroup">
+            <label for="mocStatus">MOC Status <span class="optional">(optional)</span></label>
+            <select id="mocStatus">
+              <option value="">Select...</option>
+              <option value="Not Started">Not Started</option>
+              <option value="In Review">In Review</option>
+              <option value="Approved">Approved</option>
+              <option value="Implemented">Implemented</option>
+              <option value="Closed">Closed</option>
+              <option value="Rejected">Rejected</option>
+            </select>
+          </div>
+        </div>
+      </div>
+      
+      <div class="button-group">
+        <button type="button" class="btn btn-secondary" onclick="resetForm()">🔄 Reset</button>
+        <button type="button" class="btn btn-secondary" onclick="google.script.host.close()">✕ Cancel</button>
+        <button type="submit" class="btn btn-primary" id="submitBtn">💾 Save Entry</button>
+      </div>
+    </form>
+    
+    <div id="status">
+      <span class="status-icon"></span>
+      <span class="status-text"></span>
+    </div>
+  </div>
+
+  <!-- Success Confirmation Modal -->
+  <div id="successModal" class="confirm-modal-overlay">
+    <div class="confirm-modal">
+      <div class="confirm-modal-icon">✅</div>
+      <h3>Entry Saved Successfully!</h3>
+      <p id="successModalMessage">Your action item has been recorded.</p>
+      <div class="confirm-modal-actions">
+        <button type="button" class="confirm-modal-btn secondary" onclick="closeAndExit()">Close Form</button>
+        <button type="button" class="confirm-modal-btn primary" onclick="addAnother()">Add Another</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ROCC Support Type Modal -->
+  <div id="roccTypeModal" class="confirm-modal-overlay">
+    <div class="confirm-modal rocc-modal">
+      <h3 style="margin-bottom: 8px;">📡 ROCC Support Type</h3>
+      <p style="margin: 0 0 12px; color: #666; font-size: 13px;">Select the type(s) of assistance needed:</p>
+      
+      <div class="rocc-options-list">
+        <label class="rocc-type-option">
+          <input type="checkbox" name="roccTypeCheck" value="Monitoring">
+          <span>📊 Monitoring</span>
+        </label>
+        <label class="rocc-type-option">
+          <input type="checkbox" name="roccTypeCheck" value="Adjustment">
+          <span>🔧 Adjustment</span>
+        </label>
+        <label class="rocc-type-option">
+          <input type="checkbox" name="roccTypeCheck" value="Troubleshooting">
+          <span>🔍 Troubleshooting</span>
+        </label>
+        <label class="rocc-type-option">
+          <input type="checkbox" name="roccTypeCheck" value="Coordination">
+          <span>🤝 Coordination</span>
+        </label>
+        <label class="rocc-type-option">
+          <input type="checkbox" name="roccTypeCheck" value="Emergency">
+          <span>🚨 Emergency</span>
+        </label>
+        <label class="rocc-type-option">
+          <input type="checkbox" name="roccTypeCheck" value="Data Analysis">
+          <span>📈 Data Analysis</span>
+        </label>
+        <label class="rocc-type-option">
+          <input type="checkbox" name="roccTypeCheck" value="Other">
+          <span>📝 Other</span>
+        </label>
+      </div>
+      
+      <div class="confirm-modal-actions">
+        <button type="button" class="confirm-modal-btn secondary" onclick="cancelRoccType()">Cancel</button>
+        <button type="button" class="confirm-modal-btn primary" onclick="confirmRoccType()">Confirm</button>
+      </div>
+    </div>
+  </div>
+  
+  <style>
+    .rocc-modal {
+      max-width: 320px !important;
+      padding: 16px !important;
+    }
+    .rocc-options-list {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 6px;
+      margin-bottom: 16px;
+      max-height: 200px;
+      overflow-y: auto;
+    }
+    .rocc-type-option {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      padding: 8px 10px;
+      background: #f8f9fa;
+      border: 1px solid #e9ecef;
+      border-radius: 6px;
+      cursor: pointer;
+      font-size: 12px;
+      transition: all 0.15s;
+    }
+    .rocc-type-option:hover {
+      background: #e9ecef;
+      border-color: #006272;
+    }
+    .rocc-type-option input[type="checkbox"] {
+      width: 14px;
+      height: 14px;
+      margin: 0;
+      accent-color: #006272;
+    }
+    .rocc-type-option:has(input:checked) {
+      background: #e6f2f4;
+      border-color: #006272;
+    }
+    .rocc-type-option:has(input:checked) span {
+      color: #006272;
+      font-weight: 500;
+    }
+  </style>
+
+  <script>
+    const FORM_CONTEXT = {
+      plant: document.body.dataset.plant || '',
+      zone: document.body.dataset.zone || '',
+      filterByZone: document.body.dataset.filterByZone === 'true'
+    };
+    
+    const MAX_LENGTHS = {
+      issueDescription: 500,
+      immediateAction: 500,
+      notes: 500
+    };
+    
+    const referenceData = {
+      subCategories: {},
+      conditionalRules: {},
+      defaults: {},
+      context: FORM_CONTEXT,
+      sourceTypes: [],
+      woStatuses: ['Not Started', 'In Progress', 'Complete', 'Cancelled', 'On Hold'],
+      mocStatuses: ['Not Started', 'In Review', 'Approved', 'Implemented', 'Closed', 'Rejected'],
+      optionsLoaded: false
+    };
+    
+    // ============================================
+    // ROCC SUPPORT TYPE FUNCTIONS
+    // ============================================
+    
+    function handleRoccSupportChange(value) {
+      const roccTypeGroup = document.getElementById('roccTypeGroup');
+      const roccNotesGroup = document.getElementById('roccNotesGroup');
+      
+      if (value === 'Yes') {
+        // Show the ROCC type selection modal
+        showRoccTypeModal();
+        roccTypeGroup.classList.remove('hidden');
+        roccNotesGroup.classList.remove('hidden');
+      } else {
+        // Hide and clear ROCC type fields
+        roccTypeGroup.classList.add('hidden');
+        roccNotesGroup.classList.add('hidden');
+        document.getElementById('roccType').value = '';
+        document.getElementById('roccTypeValue').value = '';
+        document.getElementById('roccNotes').value = '';
+      }
+    }
+    
+    function showRoccTypeModal() {
+      // Clear previous selections
+      document.querySelectorAll('input[name="roccTypeCheck"]').forEach(cb => {
+        cb.checked = false;
+      });
+      
+      // Restore any previously selected values
+      const currentValue = document.getElementById('roccTypeValue').value;
+      if (currentValue) {
+        const types = currentValue.split(', ');
+        document.querySelectorAll('input[name="roccTypeCheck"]').forEach(cb => {
+          if (types.includes(cb.value)) {
+            cb.checked = true;
+          }
+        });
+      }
+      
+      document.getElementById('roccTypeModal').classList.add('active');
+    }
+    
+    function cancelRoccType() {
+      document.getElementById('roccTypeModal').classList.remove('active');
+      
+      // If no type was selected previously, reset ROCC support to empty
+      const currentValue = document.getElementById('roccTypeValue').value;
+      if (!currentValue) {
+        document.getElementById('roccSupport').value = '';
+        document.getElementById('roccTypeGroup').classList.add('hidden');
+        document.getElementById('roccNotesGroup').classList.add('hidden');
+      }
+    }
+    
+    function confirmRoccType() {
+      const selectedTypes = [];
+      document.querySelectorAll('input[name="roccTypeCheck"]:checked').forEach(cb => {
+        selectedTypes.push(cb.value);
+      });
+      
+      if (selectedTypes.length === 0) {
+        // Require at least one selection
+        showStatus('Please select at least one ROCC support type', 'error');
+        return;
+      }
+      
+      const typeString = selectedTypes.join(', ');
+      document.getElementById('roccType').value = typeString;
+      document.getElementById('roccTypeValue').value = typeString;
+      document.getElementById('roccTypeModal').classList.remove('active');
+      
+      // Focus on notes field for additional details
+      document.getElementById('roccNotes').focus();
+    }
+    
+    document.addEventListener('DOMContentLoaded', () => {
+      setupEventListeners();
+      initializeCharCounters();
+      loadOptions();
+    });
+    
+    function initializeCharCounters() {
+      updateCharCount('issueDescription', 'issueCharCount', MAX_LENGTHS.issueDescription);
+      updateCharCount('immediateAction', 'actionCharCount', MAX_LENGTHS.immediateAction);
+      updateCharCount('notes', 'notesCharCount', MAX_LENGTHS.notes);
+    }
+    
+    function loadOptions() {
+      // Prefer server-injected bootstrap options (faster + avoids transient google.script.run failures).
+      try {
+        const bootstrap = (function() {
+          try {
+            const el = document.getElementById('bootstrapOptionsJson');
+            if (!el) return null;
+            const raw = String((el.value !== undefined ? el.value : el.textContent) || '').trim();
+            if (!raw || raw === 'null') return null;
+            const parsed = JSON.parse(raw);
+            return parsed && typeof parsed === 'object' ? parsed : null;
+          } catch (e) {
+            return null;
+          }
+        })();
+        if (bootstrap) {
+          populateDropdowns(bootstrap);
+          return;
+        }
+      } catch (e) {}
+
+      const context = {
+        plant: referenceData.context.plant || '',
+        zone: referenceData.context.zone || '',
+        filterByZone: referenceData.context.filterByZone || false
+      };
+      
+      google.script.run
+        .withSuccessHandler(populateDropdowns)
+        .withFailureHandler(handleOptionsError)
+        .getQuickEntryOptions(context);
+    }
+    
+    function populateDropdowns(options) {
+      if (!options) return;
+      referenceData.subCategories = options.subCategories || {};
+      referenceData.conditionalRules = options.conditionalRules || {};
+      referenceData.defaults = options.defaults || {};
+      referenceData.context = options.context || referenceData.context || {};
+      referenceData.sourceTypes = options.sourceTypes || [];
+      referenceData.woStatuses = options.woStatuses || ['Not Started', 'In Progress', 'Complete', 'Cancelled', 'On Hold'];
+      referenceData.mocStatuses = options.mocStatuses || ['Not Started', 'In Review', 'Approved', 'Implemented', 'Closed', 'Rejected'];
+      referenceData.optionsLoaded = true;
+      
+      populateSelect('plant', options.plants || [], referenceData.context.plant, 'Select Plant...');
+      populateSourceTypeOptions(referenceData.sourceTypes, referenceData.defaults.sourceType);
+      populateSelect('category', options.categories || [], '', 'Select Category...');
+      populateSelect('productionImpact', options.productionImpact || [], referenceData.defaults.productionImpact, 'Select Impact...');
+      populateSelect('responsible', options.responsible || [], '', 'Select Responsible...');
+      populateSelect('priority', options.priorities || [], referenceData.defaults.priority, 'Select Priority...');
+      
+      const targetDate = referenceData.defaults.targetDate || options.defaultDate || computeFallbackTargetDate();
+      setTargetDate(targetDate);
+
+      applyContextDefaults();
+
+      // Set initial state for Immediate Action based on responsible selection (or lack thereof)
+      const responsibleField = document.getElementById('responsible');
+      handleResponsibleChange(responsibleField ? responsibleField.value : '');
+    }
+    
+    function populateSelect(id, values = [], selectedValue = '', placeholder = 'Select...') {
+      const select = document.getElementById(id);
+      if (!select) return;
+      select.innerHTML = '';
+      const frag = document.createDocumentFragment();
+      const placeholderOption = document.createElement('option');
+      placeholderOption.value = '';
+      placeholderOption.textContent = placeholder;
+      frag.appendChild(placeholderOption);
+      values.forEach(value => {
+        const option = document.createElement('option');
+        option.value = value;
+        option.textContent = value;
+        frag.appendChild(option);
+      });
+      select.appendChild(frag);
+      if (selectedValue && values.includes(selectedValue)) {
+        select.value = selectedValue;
+      }
+    }
+    
+    function populateSourceTypeOptions(list = [], selectedValue = '') {
+      const select = document.getElementById('sourceType');
+      if (!select) return;
+      select.innerHTML = '<option value="">Select Source Type...</option>';
+      list.forEach(type => {
+        const option = document.createElement('option');
+        option.value = type.code;
+        option.textContent = `${type.code} - ${type.name}`;
+        if (type.description) {
+          option.title = type.description;
+        }
+        select.appendChild(option);
+      });
+      if (selectedValue) {
+        select.value = selectedValue;
+      }
+      if (!select.value && list.length > 0) {
+        select.value = list[0].code;
+      }
+    }
+    
+    
+    function applyContextDefaults(overrides = {}) {
+      const defaults = referenceData.defaults || {};
+      const plantField = document.getElementById('plant');
+      if (plantField) {
+        if (Object.prototype.hasOwnProperty.call(overrides, 'plant')) {
+          plantField.value = overrides.plant;
+        } else if (referenceData.context.plant) {
+          plantField.value = referenceData.context.plant;
+        }
+      }
+      const sourceField = document.getElementById('sourceType');
+      if (sourceField) {
+        if (overrides.sourceType) {
+          sourceField.value = overrides.sourceType;
+        } else if (defaults.sourceType) {
+          sourceField.value = defaults.sourceType;
+        }
+      }
+      const productionField = document.getElementById('productionImpact');
+      if (productionField && defaults.productionImpact) {
+        productionField.value = defaults.productionImpact;
+      }
+      const priorityField = document.getElementById('priority');
+      if (priorityField && defaults.priority) {
+        priorityField.value = defaults.priority;
+      }
+      setTargetDate(overrides.targetDate || defaults.targetDate);
+      updateSubCategoryOptions(document.getElementById('category').value);
+      updateConditionalFields(document.getElementById('category').value);
+    }
+    
+    function computeFallbackTargetDate() {
+      const targetDate = new Date();
+      targetDate.setDate(targetDate.getDate() + 14);
+      return targetDate.toISOString().split('T')[0];
+    }
+    
+    function setTargetDate(dateStr) {
+      const targetDateInput = document.getElementById('targetDate');
+      if (!targetDateInput) return;
+      const fallback = dateStr || referenceData.defaults.targetDate || computeFallbackTargetDate();
+      targetDateInput.value = fallback;
+      const today = new Date();
+      today.setHours(0, 0, 0, 0);
+      targetDateInput.min = today.toISOString().split('T')[0];
+    }
+    
+    function setupEventListeners() {
+      const form = document.getElementById('quickEntryForm');
+      if (form) {
+        form.addEventListener('submit', handleSubmit);
+      }
+      
+      const categoryField = document.getElementById('category');
+      if (categoryField) {
+        categoryField.addEventListener('change', handleCategoryChange);
+        categoryField.addEventListener('blur', () => validateField(categoryField));
+      }
+      
+      const plantField = document.getElementById('plant');
+      if (plantField) {
+        plantField.addEventListener('change', () => {
+          checkForDuplicates();
+          validateField(plantField);
+        });
+      }
+      
+      const systemTagField = document.getElementById('systemTag');
+      if (systemTagField) {
+        systemTagField.addEventListener('blur', () => {
+          checkForDuplicates();
+          validateField(systemTagField);
+        });
+      }
+      
+      const subCategoryField = document.getElementById('subCategory');
+      if (subCategoryField) {
+        subCategoryField.addEventListener('change', () => validateField(subCategoryField));
+      }
+      
+      // Optional WO/MOC fields validation
+      ['woNumber', 'mocSapNumber'].forEach(id => {
+        const field = document.getElementById(id);
+        if (field) {
+          field.addEventListener('blur', () => validateField(field));
+        }
+      });
+
+      const notesField = document.getElementById('notes');
+      if (notesField) {
+        notesField.addEventListener('blur', () => validateField(notesField));
+      }
+      
+      ['issueDescription', 'immediateAction', 'notes'].forEach(fieldId => {
+        const element = document.getElementById(fieldId);
+        if (!element) return;
+        const countId = fieldId === 'issueDescription' ? 'issueCharCount' : fieldId === 'immediateAction' ? 'actionCharCount' : 'notesCharCount';
+        const max = MAX_LENGTHS[fieldId] || MAX_LENGTHS.notes;
+        element.addEventListener('input', () => updateCharCount(fieldId, countId, max));
+      });
+      
+      const requiredFieldIds = ['plant', 'sourceType', 'systemTag', 'category', 'productionImpact', 'issueDescription', 'immediateAction', 'responsible', 'targetDate', 'priority'];
+      requiredFieldIds.forEach(id => {
+        const field = document.getElementById(id);
+        if (field) {
+          field.addEventListener('blur', () => validateField(field));
+        }
+      });
+
+      // Add change listener for responsible field to toggle immediate action requirement
+      const responsible = document.getElementById('responsible');
+      if (responsible) {
+        responsible.addEventListener('change', () => handleResponsibleChange(responsible.value));
+      }
+    }
+
+    /**
+     * Handle responsible party change - make Immediate Action optional unless ROCC is selected
+     * @param {string} value - Selected responsible party value
+     */
+    function handleResponsibleChange(value) {
+      const immediateAction = document.getElementById('immediateAction');
+      const requiredSpan = document.getElementById('immediateActionRequired');
+      const optionalSpan = document.getElementById('immediateActionOptional');
+
+      if (!immediateAction || !requiredSpan || !optionalSpan) return;
+
+      // ROCC requires immediate action; all other responsible parties make it optional
+      const isRocc = value && value.toLowerCase().indexOf('rocc') >= 0;
+
+      if (isRocc) {
+        immediateAction.setAttribute('required', 'required');
+        requiredSpan.style.display = '';
+        optionalSpan.style.display = 'none';
+        immediateAction.placeholder = 'Document the action taken or planned (min 10 characters)';
+
+        // Auto-select ROCC Support = "Yes" when ROCC is the responsible party
+        const roccSupport = document.getElementById('roccSupport');
+        const roccSupportGroup = document.getElementById('roccSupportGroup');
+        if (roccSupport) {
+          roccSupport.value = 'Yes';
+          // Make sure the ROCC Support group is visible
+          if (roccSupportGroup) {
+            roccSupportGroup.classList.remove('hidden');
+          }
+          // Trigger the ROCC Support change handler to show ROCC type modal/fields
+          handleRoccSupportChange('Yes');
+        }
+      } else {
+        immediateAction.removeAttribute('required');
+        requiredSpan.style.display = 'none';
+        optionalSpan.style.display = '';
+        immediateAction.placeholder = 'Document the action taken or planned (optional)';
+        // Clear any validation error if field is now optional and empty
+        const formGroup = immediateAction.closest('.form-group');
+        if (formGroup && !immediateAction.value.trim()) {
+          formGroup.classList.remove('has-error');
+        }
+      }
+    }
+    
+    function handleCategoryChange(event) {
+      const category = event.target.value;
+      updateSubCategoryOptions(category);
+      updateConditionalFields(category);
+      validateField(event.target);
+    }
+    
+    function updateSubCategoryOptions(category, selectedValue = '') {
+      const select = document.getElementById('subCategory');
+      if (!select) return;
+      select.innerHTML = '';
+      const placeholder = document.createElement('option');
+      placeholder.value = '';
+      placeholder.textContent = category ? 'Select Sub-Category...' : 'Select category first';
+      select.appendChild(placeholder);
+      const options = referenceData.subCategories[category] || [];
+      if (!category || options.length === 0) {
+        select.disabled = true;
+        select.value = '';
+        return;
+      }
+      select.disabled = false;
+      options.forEach(sub => {
+        const option = document.createElement('option');
+        option.value = sub;
+        option.textContent = sub;
+        select.appendChild(option);
+      });
+      if (selectedValue && options.includes(selectedValue)) {
+        select.value = selectedValue;
+      }
+    }
+    
+    function updateConditionalFields(category) {
+      const conditionalSection = document.getElementById('conditionalSection');
+      // WO fields show for equipment-related categories
+      const woVisible = shouldShowConditionalField('woNumber', category);
+      // MOC fields show for process/controls categories
+      const mocVisible = shouldShowConditionalField('mocSapNumber', category);
+      // ROCC Support is now always visible (moved to permanent section)
+
+      setConditionalFieldState('woNumber', woVisible, false);
+      setConditionalFieldState('woStatus', woVisible, false);
+      setConditionalFieldState('mocSapNumber', mocVisible, false);
+      setConditionalFieldState('mocStatus', mocVisible, false);
+
+      if (conditionalSection) {
+        const hasVisibleField = woVisible || mocVisible;
+        conditionalSection.classList.toggle('hidden', !hasVisibleField);
+      }
+    }
+    
+    function shouldShowConditionalField(fieldKey, category) {
+      if (!category) return false;
+      const rules = referenceData.conditionalRules || {};
+      const list = rules[fieldKey] || [];
+      return list.includes(category);
+    }
+    
+    function setConditionalFieldState(fieldId, shouldShow, required) {
+      const group = document.getElementById(`${fieldId}Group`);
+      const field = document.getElementById(fieldId);
+      if (!group || !field) return;
+      if (shouldShow) {
+        group.classList.remove('hidden');
+        if (required) {
+          field.setAttribute('required', 'required');
+          if (!field.value && referenceData.defaults[fieldId]) {
+            field.value = referenceData.defaults[fieldId];
+          }
+        } else {
+          field.removeAttribute('required');
+        }
+      } else {
+        group.classList.add('hidden');
+        field.removeAttribute('required');
+        field.value = '';
+        group.classList.remove('has-error');
+      }
+    }
+    
+    function handleSubmit(event) {
+      event.preventDefault();
+      
+      if (!validateForm()) {
+        showStatus('error', 'Please correct the highlighted errors.');
+        return;
+      }
+      
+      const formData = {
+        plant: document.getElementById('plant').value,
+        sourceType: document.getElementById('sourceType').value,
+        systemTag: document.getElementById('systemTag').value,
+        category: document.getElementById('category').value,
+        subCategory: document.getElementById('subCategory').value,
+        productionImpact: document.getElementById('productionImpact').value,
+        issueDescription: document.getElementById('issueDescription').value,
+        immediateAction: document.getElementById('immediateAction').value,
+        responsible: document.getElementById('responsible').value,
+        targetDate: document.getElementById('targetDate').value,
+        priority: document.getElementById('priority').value,
+        notes: document.getElementById('notes').value,
+        // Simplified WO/MOC fields
+        woNumber: document.getElementById('woNumber').value,
+        woStatus: document.getElementById('woStatus').value,
+        mocSapNumber: document.getElementById('mocSapNumber').value,
+        mocStatus: document.getElementById('mocStatus').value,
+        // ROCC Support
+        roccSupport: document.getElementById('roccSupport').value,
+        roccType: document.getElementById('roccTypeValue').value,
+        roccNotes: document.getElementById('roccNotes').value
+      };
+      
+      const submitBtn = document.getElementById('submitBtn');
+      submitBtn.disabled = true;
+      submitBtn.innerHTML = '<span class="spinner"></span> Saving...';
+      showStatus('loading', 'Saving entry...');
+      
+      google.script.run
+        .withSuccessHandler(handleSubmitSuccess)
+        .withFailureHandler(handleSubmitError)
+        .processQuickEntry(formData);
+    }
+    
+    function handleSubmitSuccess(result) {
+      const submitBtn = document.getElementById('submitBtn');
+      submitBtn.disabled = false;
+      submitBtn.innerHTML = '💾 Save Entry';
+      
+      if (result && result.success) {
+        showStatus('success', `✓ Entry saved! Action ID: ${result.actionId}`);
+        // Show success modal
+        document.getElementById('successModalMessage').textContent = 
+          `Action ID: ${result.actionId} has been recorded.`;
+        document.getElementById('successModal').classList.add('active');
+      } else {
+        showStatus('error', `Error: ${(result && result.error) || 'Unknown error'}`);
+      }
+    }
+    
+    function addAnother() {
+      document.getElementById('successModal').classList.remove('active');
+      resetForm();
+    }
+    
+    function closeAndExit() {
+      document.getElementById('successModal').classList.remove('active');
+      google.script.host.close();
+    }
+    
+    function handleSubmitError(error) {
+      const submitBtn = document.getElementById('submitBtn');
+      submitBtn.disabled = false;
+      submitBtn.innerHTML = '💾 Save Entry';
+      showStatus('error', `Error: ${error.message || error}`);
+    }
+    
+    function handleOptionsError(error) {
+      console.error('Failed to load options:', error);
+      showStatus('error', 'Failed to load form options. Please close and try again.');
+    }
+    
+    function validateForm() {
+      let isValid = true;
+      const requiredFieldIds = ['plant', 'sourceType', 'systemTag', 'category', 'productionImpact', 'issueDescription', 'immediateAction', 'responsible', 'targetDate', 'priority'];
+      requiredFieldIds.forEach(id => {
+        const field = document.getElementById(id);
+        if (field && !validateField(field)) {
+          isValid = false;
+        }
+      });
+      const category = document.getElementById('category').value;
+      if (!validateConditionalFields(category)) {
+        isValid = false;
+      }
+      return isValid;
+    }
+    
+    function validateField(element) {
+      if (!element) return true;
+      const value = element.value.trim();
+      const fieldId = element.id;
+      const formGroup = element.closest('.form-group');
+      const errorMessage = formGroup ? formGroup.querySelector('.error-message') : null;
+      let valid = true;
+      let customMessage = '';
+      
+      if (element.hasAttribute('required') && !value) {
+        valid = false;
+        customMessage = 'This field is required';
+      }
+      
+      if (valid && value) {
+        switch (fieldId) {
+          case 'systemTag':
+            if (value.length < 2 || value.length > 100) {
+              valid = false;
+              customMessage = 'System tag must be 2-100 characters';
+            }
+            break;
+          case 'issueDescription':
+            if (value.length < 10 || value.length > MAX_LENGTHS.issueDescription) {
+              valid = false;
+              customMessage = 'Description must be 10-500 characters';
+            }
+            break;
+          case 'immediateAction':
+            // Only validate length if field is required OR if user entered something
+            if (element.hasAttribute('required')) {
+              if (value.length < 10 || value.length > MAX_LENGTHS.immediateAction) {
+                valid = false;
+                customMessage = 'Action must be 10-500 characters';
+              }
+            } else if (value.length > 0 && (value.length < 10 || value.length > MAX_LENGTHS.immediateAction)) {
+              // Optional but has content - still validate length
+              valid = false;
+              customMessage = 'Action must be 10-500 characters (or leave empty)';
+            }
+            break;
+          case 'notes':
+            if (value.length > MAX_LENGTHS.notes) {
+              valid = false;
+              customMessage = 'Notes must be under 500 characters';
+            }
+            break;
+          case 'woNumber':
+            if (value && (value.length < 1 || value.length > 50)) {
+              valid = false;
+              customMessage = 'WO Number must be 1-50 characters';
+            }
+            break;
+          case 'mocSapNumber':
+            if (value && (value.length < 1 || value.length > 50)) {
+              valid = false;
+              customMessage = 'MOC SAP# must be 1-50 characters';
+            }
+            break;
+          case 'targetDate':
+            const targetDate = new Date(value);
+            if (isNaN(targetDate.getTime())) {
+              valid = false;
+              customMessage = 'Please select a valid target date';
+            } else {
+              const today = new Date();
+              today.setHours(0, 0, 0, 0);
+              targetDate.setHours(0, 0, 0, 0);
+              if (targetDate < today) {
+                valid = false;
+                customMessage = 'Target date must be today or in the future';
+              }
+            }
+            break;
+          case 'subCategory':
+            if (value) {
+              const category = document.getElementById('category').value;
+              const options = referenceData.subCategories[category] || [];
+              if (!options.includes(value)) {
+                valid = false;
+                customMessage = 'Select a valid sub-category';
+              }
+            }
+            break;
+          case 'sourceType':
+            if (!referenceData.sourceTypes.some(type => type.code === value)) {
+              valid = false;
+              customMessage = 'Select a valid source type';
+            }
+            break;
+        }
+      }
+      
+      if (formGroup) {
+        if (!valid) {
+          formGroup.classList.add('has-error');
+          if (customMessage && errorMessage) {
+            errorMessage.textContent = customMessage;
+          }
+        } else {
+          formGroup.classList.remove('has-error');
+          if (errorMessage && errorMessage.dataset.defaultMessage) {
+            errorMessage.textContent = errorMessage.dataset.defaultMessage;
+          }
+        }
+      }
+      return valid;
+    }
+    
+    function validateConditionalFields(category) {
+      let valid = true;
+      // WO and MOC fields are optional, so just validate format if filled
+      const optionalFields = ['woNumber', 'mocSapNumber'];
+      optionalFields.forEach(id => {
+        if (shouldShowConditionalField(id, category)) {
+          const field = document.getElementById(id);
+          if (field && field.value && !validateField(field)) {
+            valid = false;
+          }
+        }
+      });
+      return valid;
+    }
+    
+    function updateCharCount(inputId, countId, maxLength) {
+      const input = document.getElementById(inputId);
+      const counter = document.getElementById(countId);
+      if (!input || !counter) return;
+      const length = input.value.length;
+      counter.textContent = length;
+      const counterDiv = counter.parentElement;
+      counterDiv.classList.remove('warning', 'danger');
+      if (length > maxLength * 0.9) {
+        counterDiv.classList.add('danger');
+      } else if (length > maxLength * 0.75) {
+        counterDiv.classList.add('warning');
+      }
+    }
+    
+    function checkForDuplicates() {
+      const plant = document.getElementById('plant').value;
+      const systemTag = document.getElementById('systemTag').value;
+      if (!plant || !systemTag) {
+        document.getElementById('duplicateWarning').classList.remove('show');
+        return;
+      }
+      const issueDescription = document.getElementById('issueDescription').value;
+      google.script.run
+        .withSuccessHandler(showDuplicateWarning)
+        .withFailureHandler(() => {})
+        .checkForDuplicate({ plant, systemTag, issueDescription });
+    }
+    
+    function showDuplicateWarning(result) {
+      const warningDiv = document.getElementById('duplicateWarning');
+      const listEl = document.getElementById('duplicateList');
+      if (result && result.isDuplicate && result.matches.length > 0) {
+        listEl.innerHTML = '';
+        result.matches.forEach(match => {
+          const li = document.createElement('li');
+          li.textContent = `${match.actionId} - ${match.description || 'No description'}`;
+          listEl.appendChild(li);
+        });
+        warningDiv.classList.add('show');
+      } else {
+        warningDiv.classList.remove('show');
+      }
+    }
+    
+    function showStatus(type, message) {
+      const statusDiv = document.getElementById('status');
+      const iconSpan = statusDiv.querySelector('.status-icon');
+      const textSpan = statusDiv.querySelector('.status-text');
+      statusDiv.className = type ? `show ${type}` : '';
+      textSpan.textContent = message || '';
+      if (!type) {
+        iconSpan.textContent = '';
+        return;
+      }
+      switch (type) {
+        case 'success':
+          iconSpan.textContent = '✓';
+          break;
+        case 'error':
+          iconSpan.textContent = '✕';
+          break;
+        case 'loading':
+          iconSpan.innerHTML = '<span class="spinner"></span>';
+          break;
+      }
+    }
+    
+    function resetForm() {
+      if (!referenceData.optionsLoaded) return;
+      const preservedPlant = document.getElementById('plant').value;
+      document.getElementById('quickEntryForm').reset();
+      clearValidationStates();
+      const plantValue = preservedPlant || referenceData.context.plant || '';
+      applyContextDefaults({ plant: plantValue });
+      initializeCharCounters();
+      const duplicateWarning = document.getElementById('duplicateWarning');
+      if (duplicateWarning) {
+        duplicateWarning.classList.remove('show');
+      }
+      const statusDiv = document.getElementById('status');
+      if (statusDiv) {
+        statusDiv.classList.remove('show');
+      }
+    }
+    
+    function clearValidationStates() {
+      document.querySelectorAll('.form-group').forEach(group => group.classList.remove('has-error'));
+    }
+  </script>
+</body>
+</html>

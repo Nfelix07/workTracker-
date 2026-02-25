@@ -1,0 +1,245 @@
+<!DOCTYPE html>
+<html>
+<head>
+  <base target="_top">
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Open Planned Meeting</title>
+  <style>
+    body {
+      font-family: 'Segoe UI', -apple-system, BlinkMacSystemFont, Arial, sans-serif;
+      margin: 0;
+      padding: 16px 18px;
+      background: #f8f9fa;
+      color: #2c3e50;
+    }
+    h2 {
+      margin: 0 0 6px 0;
+      font-size: 16px;
+    }
+    p {
+      margin: 0 0 14px 0;
+      font-size: 12px;
+      color: #5d6d7e;
+    }
+    .card {
+      background: white;
+      border: 1px solid #e0e0e0;
+      border-radius: 10px;
+      padding: 14px;
+      box-shadow: 0 2px 12px rgba(0,0,0,0.05);
+    }
+    label {
+      display: block;
+      font-size: 12px;
+      font-weight: 600;
+      color: #5d6d7e;
+      margin-bottom: 6px;
+    }
+    select {
+      width: 100%;
+      padding: 10px 12px;
+      border: 1px solid #d5d8dc;
+      border-radius: 8px;
+      font-size: 13px;
+      background: white;
+    }
+    .actions {
+      display: flex;
+      gap: 10px;
+      margin-top: 12px;
+      justify-content: flex-end;
+      flex-wrap: wrap;
+    }
+    button {
+      padding: 9px 12px;
+      border-radius: 8px;
+      border: none;
+      cursor: pointer;
+      font-size: 12px;
+      font-weight: 600;
+    }
+    .btn-outline {
+      background: white;
+      border: 1px solid #3498db;
+      color: #3498db;
+    }
+    .btn-primary {
+      background: #3498db;
+      color: white;
+    }
+    .btn-secondary {
+      background: #e0e0e0;
+      color: #2c3e50;
+    }
+    .status {
+      margin-top: 10px;
+      font-size: 12px;
+      color: #7f8c8d;
+      min-height: 16px;
+    }
+    .status.error { color: #c0392b; }
+    .status.success { color: #27ae60; }
+  </style>
+</head>
+<body>
+  <!-- Server-provided planned meetings list -->
+  <textarea id="plannedMeetingsJson" style="display:none;"><?!= plannedMeetingsJson ? plannedMeetingsJson : '[]' ?></textarea>
+
+  <h2>🗓️ Planned Meetings</h2>
+  <p>Select a planned meeting, then choose Open or Edit.</p>
+
+  <div class="card">
+    <label for="plannedMeetingSelect">Planned Meetings</label>
+    <select id="plannedMeetingSelect">
+      <option value="">Loading…</option>
+    </select>
+
+    <div class="actions">
+      <button type="button" class="btn-outline" onclick="refresh()">Refresh</button>
+      <button type="button" class="btn-primary" onclick="openSelected()">Open →</button>
+      <button type="button" class="btn-primary" onclick="editSelected()">Edit</button>
+      <button type="button" class="btn-secondary" onclick="google.script.host.close()">Cancel</button>
+    </div>
+
+    <div class="status" id="status"></div>
+  </div>
+
+  <script>
+    function setStatus(msg, type) {
+      const el = document.getElementById('status');
+      if (!el) return;
+      el.className = 'status' + (type ? (' ' + type) : '');
+      el.textContent = msg || '';
+    }
+
+    function parseBootstrap() {
+      try {
+        const el = document.getElementById('plannedMeetingsJson');
+        const raw = String((el && (el.value !== undefined ? el.value : el.textContent)) || '').trim();
+        if (!raw) return [];
+        const data = JSON.parse(raw);
+        return Array.isArray(data) ? data : [];
+      } catch (e) {
+        return [];
+      }
+    }
+
+    function render(list) {
+      const select = document.getElementById('plannedMeetingSelect');
+      if (!select) return;
+      const current = String(select.value || '');
+
+      select.innerHTML = '';
+      select.add(new Option('Select a planned meeting...', ''));
+
+      const meetings = Array.isArray(list) ? list : [];
+      meetings.forEach(function(m) {
+        if (!m || !m.meetingId) return;
+        const id = String(m.meetingId);
+        const plant = m.plant ? String(m.plant) : '';
+        const type = m.meetingType ? String(m.meetingType) : '';
+        const dateDisp = m.meetingDateDisplay ? String(m.meetingDateDisplay) : (m.meetingDateInput ? String(m.meetingDateInput) : '');
+        const label = id + ' — ' + (plant || '-') + ' — ' + (dateDisp || '-') + ' (' + (type || '-') + ')';
+        select.add(new Option(label, id));
+      });
+
+      if (current) select.value = current;
+
+      setStatus(meetings.length ? (meetings.length + ' planned meeting(s) found.') : 'No planned meetings found.', meetings.length ? '' : '');
+    }
+
+    function refresh() {
+      setStatus('Refreshing…');
+      google.script.run
+        .withSuccessHandler(function(list) {
+          render(Array.isArray(list) ? list : []);
+          setStatus('Refreshed.', 'success');
+        })
+        .withFailureHandler(function(err) {
+          setStatus('Refresh failed: ' + (err && err.message ? err.message : String(err)), 'error');
+        })
+        .getPlannedMeetingsClient_();
+    }
+
+    function openSelected() {
+      const select = document.getElementById('plannedMeetingSelect');
+      const meetingId = select ? String(select.value || '').trim() : '';
+      if (!meetingId) {
+        setStatus('Select a planned meeting first.', 'error');
+        return;
+      }
+      setStatus('Loading Meeting Entry…');
+
+      // Fetch the Meeting UI HTML and replace this picker with it (avoids dialog deadlocks).
+      google.script.run
+        .withSuccessHandler(function(res) {
+          if (res && res.success && res.html) {
+            try {
+              google.script.host.setWidth(1850);
+              google.script.host.setHeight(950);
+              try { google.script.host.setTitle('📅 Meeting Entry - ASU Tracker'); } catch (e) {}
+            } catch (e) {}
+
+            try {
+              document.open();
+              document.write(String(res.html));
+              document.close();
+            } catch (e) {
+              setStatus('Failed to load Meeting Entry UI: ' + (e && e.message ? e.message : String(e)), 'error');
+            }
+          } else {
+            setStatus('Open failed: ' + (res && res.error ? res.error : 'Unknown error'), 'error');
+          }
+        })
+        .withFailureHandler(function(err) {
+          setStatus('Open failed: ' + (err && err.message ? err.message : String(err)), 'error');
+        })
+        .getMeetingFormHtmlForPlannedMeeting_(meetingId);
+    }
+
+    function editSelected() {
+      const select = document.getElementById('plannedMeetingSelect');
+      const meetingId = select ? String(select.value || '').trim() : '';
+      if (!meetingId) {
+        setStatus('Select a planned meeting first.', 'error');
+        return;
+      }
+      setStatus('Loading Meeting Entry (Edit)…');
+
+      // Pass edit intent through the auto-open id so the Meeting UI can auto-open the edit modal.
+      const encoded = '__EDIT__:' + meetingId;
+
+      google.script.run
+        .withSuccessHandler(function(res) {
+          if (res && res.success && res.html) {
+            try {
+              google.script.host.setWidth(1850);
+              google.script.host.setHeight(950);
+              try { google.script.host.setTitle('📅 Meeting Entry - ASU Tracker'); } catch (e) {}
+            } catch (e) {}
+
+            try {
+              document.open();
+              document.write(String(res.html));
+              document.close();
+            } catch (e) {
+              setStatus('Failed to load Meeting Entry UI: ' + (e && e.message ? e.message : String(e)), 'error');
+            }
+          } else {
+            setStatus('Edit failed: ' + (res && res.error ? res.error : 'Unknown error'), 'error');
+          }
+        })
+        .withFailureHandler(function(err) {
+          setStatus('Edit failed: ' + (err && err.message ? err.message : String(err)), 'error');
+        })
+        .getMeetingFormHtmlForPlannedMeeting_(encoded);
+    }
+
+    // Initial render
+    render(parseBootstrap());
+  </script>
+</body>
+</html>
+
+

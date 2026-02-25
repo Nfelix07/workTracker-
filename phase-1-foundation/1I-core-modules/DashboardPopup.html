@@ -1,0 +1,329 @@
+<!DOCTYPE html>
+<html>
+<head>
+  <base target="_top">
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body { 
+      font-family: 'Segoe UI', Roboto, sans-serif; 
+      padding: 20px;
+      background: #f5f7fa;
+      font-size: 13px;
+    }
+    .header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 20px;
+    }
+    .timestamp { color: #666; font-size: 12px; }
+    .kpi-grid {
+      display: grid;
+      grid-template-columns: repeat(6, 1fr);
+      gap: 12px;
+      margin-bottom: 20px;
+    }
+    .kpi-card {
+      background: white;
+      border-radius: 10px;
+      padding: 15px;
+      text-align: center;
+      box-shadow: 0 2px 8px rgba(0,0,0,0.08);
+    }
+    .kpi-value {
+      font-size: 28px;
+      font-weight: 700;
+      margin-bottom: 4px;
+    }
+    .kpi-label { color: #666; font-size: 11px; text-transform: uppercase; }
+    .kpi-card.open .kpi-value { color: #006272; }
+    .kpi-card.overdue .kpi-value { color: #dc3545; }
+    .kpi-card.critical .kpi-value { color: #e74c3c; }
+    .kpi-card.closed .kpi-value { color: #28a745; }
+    .kpi-card.rate .kpi-value { color: #17a2b8; }
+    
+    .grid-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 15px; margin-bottom: 15px; }
+    .grid-3 { display: grid; grid-template-columns: 2fr 1fr; gap: 15px; margin-bottom: 15px; }
+    
+    .card {
+      background: white;
+      border-radius: 10px;
+      padding: 15px;
+      box-shadow: 0 2px 8px rgba(0,0,0,0.08);
+    }
+    .card-title {
+      font-weight: 600;
+      color: #333;
+      margin-bottom: 12px;
+      padding-bottom: 8px;
+      border-bottom: 2px solid #006272;
+      font-size: 14px;
+    }
+    
+    table { width: 100%; border-collapse: collapse; font-size: 12px; }
+    th { background: #f8f9fa; padding: 8px; text-align: left; font-weight: 600; }
+    td { padding: 8px; border-bottom: 1px solid #eee; }
+    
+    .priority-critical { background: #dc3545; color: white; padding: 2px 8px; border-radius: 10px; font-size: 10px; }
+    .priority-high { background: #fd7e14; color: white; padding: 2px 8px; border-radius: 10px; font-size: 10px; }
+    .priority-medium { background: #ffc107; color: #333; padding: 2px 8px; border-radius: 10px; font-size: 10px; }
+    .priority-low { background: #28a745; color: white; padding: 2px 8px; border-radius: 10px; font-size: 10px; }
+    
+    .critical-item {
+      background: #fff5f5;
+      border-left: 3px solid #dc3545;
+      padding: 10px;
+      margin-bottom: 8px;
+      border-radius: 0 6px 6px 0;
+    }
+    
+    .chart-container { height: 150px; position: relative; }
+    .bar-chart { display: flex; align-items: flex-end; height: 120px; gap: 8px; padding-top: 10px; }
+    .bar {
+      flex: 1;
+      min-width: 40px;
+      border-radius: 4px 4px 0 0;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: flex-end;
+      transition: all 0.3s;
+    }
+    .bar:hover { opacity: 0.8; }
+    .bar-value { font-size: 11px; font-weight: 600; color: white; padding: 4px; }
+    .bar-label { font-size: 10px; color: #666; margin-top: 4px; text-align: center; }
+    
+    .status-open { background: linear-gradient(180deg, #006272, #004d5a); }
+    .status-inprogress { background: linear-gradient(180deg, #17a2b8, #138496); }
+    .status-pendingparts { background: linear-gradient(180deg, #6c757d, #545b62); }
+    .status-pendingapproval { background: linear-gradient(180deg, #fd7e14, #e96b02); }
+    .status-pendingoutage { background: linear-gradient(180deg, #6f42c1, #5a32a3); }
+    .status-onhold { background: linear-gradient(180deg, #ffc107, #d39e00); }
+    .status-complete { background: linear-gradient(180deg, #28a745, #1e7e34); }
+    .status-closed { background: linear-gradient(180deg, #28a745, #1e7e34); }
+    .status-cancelled { background: linear-gradient(180deg, #dc3545, #bd2130); }
+    
+    .priority-bar-critical { background: linear-gradient(180deg, #dc3545, #bd2130); }
+    .priority-bar-high { background: linear-gradient(180deg, #fd7e14, #e96b02); }
+    .priority-bar-medium { background: linear-gradient(180deg, #ffc107, #d39e00); }
+    .priority-bar-low { background: linear-gradient(180deg, #28a745, #1e7e34); }
+    
+    .refresh-btn {
+      background: #006272;
+      color: white;
+      border: none;
+      padding: 8px 16px;
+      border-radius: 6px;
+      cursor: pointer;
+      font-size: 12px;
+    }
+    .refresh-btn:hover { background: #004d5a; }
+    
+    .health-dot {
+      display: inline-block;
+      width: 12px;
+      height: 12px;
+      border-radius: 50%;
+    }
+    .health-good { background: #28a745; }
+    .health-warning { background: #ffc107; }
+    .health-danger { background: #dc3545; }
+    
+    .empty-state {
+      text-align: center;
+      color: #28a745;
+      padding: 20px;
+    }
+  </style>
+</head>
+<body>
+  <div class="header">
+    <h2 style="color:#006272">📊 ASU Tracker Dashboard</h2>
+    <div>
+      <span class="timestamp" id="timestamp">Loading...</span>
+      <button class="refresh-btn" onclick="refresh()">🔄 Refresh</button>
+    </div>
+  </div>
+  
+  <!-- KPI Cards -->
+  <div class="kpi-grid">
+    <div class="kpi-card">
+      <div class="kpi-value" id="kpiTotal">-</div>
+      <div class="kpi-label">Total Items</div>
+    </div>
+    <div class="kpi-card open">
+      <div class="kpi-value" id="kpiOpen">-</div>
+      <div class="kpi-label">Open</div>
+    </div>
+    <div class="kpi-card overdue">
+      <div class="kpi-value" id="kpiOverdue">-</div>
+      <div class="kpi-label">Overdue</div>
+    </div>
+    <div class="kpi-card critical">
+      <div class="kpi-value" id="kpiCritical">-</div>
+      <div class="kpi-label">Critical</div>
+    </div>
+    <div class="kpi-card closed">
+      <div class="kpi-value" id="kpiClosed">-</div>
+      <div class="kpi-label">Closed</div>
+    </div>
+    <div class="kpi-card rate">
+      <div class="kpi-value" id="kpiRate">-</div>
+      <div class="kpi-label">Closure Rate</div>
+    </div>
+  </div>
+  
+  <!-- Charts Row -->
+  <div class="grid-2">
+    <div class="card">
+      <div class="card-title">📈 Status Distribution</div>
+      <div class="chart-container">
+        <div class="bar-chart" id="statusChart"></div>
+        <div style="display:flex;gap:8px;justify-content:space-around;margin-top:4px" id="statusLabels"></div>
+      </div>
+    </div>
+    <div class="card">
+      <div class="card-title">⚡ Priority Breakdown (Open Items)</div>
+      <div class="chart-container">
+        <div class="bar-chart" id="priorityChart"></div>
+        <div style="display:flex;gap:8px;justify-content:space-around;margin-top:4px" id="priorityLabels"></div>
+      </div>
+    </div>
+  </div>
+  
+  <!-- Zone Performance & Critical Items -->
+  <div class="grid-3">
+    <div class="card">
+      <div class="card-title">🌍 Zone Performance</div>
+      <table>
+        <thead>
+          <tr><th>Zone</th><th>Total</th><th>Open</th><th>Overdue</th><th>Critical</th><th>Health</th></tr>
+        </thead>
+        <tbody id="zoneTable"></tbody>
+      </table>
+    </div>
+    <div class="card">
+      <div class="card-title">🔴 Critical Items</div>
+      <div id="criticalItems"></div>
+    </div>
+  </div>
+  
+  <!-- Overdue Items Table -->
+  <div class="card">
+    <div class="card-title">⏰ Top Overdue Items</div>
+    <table>
+      <thead>
+        <tr><th>Action ID</th><th>Plant</th><th>Issue</th><th>Age</th><th>Priority</th></tr>
+      </thead>
+      <tbody id="overdueTable"></tbody>
+    </table>
+  </div>
+  
+  <script>
+    function refresh() {
+      google.script.host.close();
+      google.script.run.showDashboardPopup();
+    }
+    
+    function loadData() {
+      google.script.run
+        .withSuccessHandler(renderDashboard)
+        .withFailureHandler(function(err) {
+          document.body.innerHTML = '<div style="padding:40px;text-align:center;color:#dc3545">Error: ' + err.message + '</div>';
+        })
+        .getDashboardData();
+    }
+    
+    function renderDashboard(data) {
+      // Timestamp
+      document.getElementById('timestamp').textContent = 'Updated: ' + data.timestamp;
+      
+      // KPIs
+      document.getElementById('kpiTotal').textContent = data.totals.total;
+      document.getElementById('kpiOpen').textContent = data.totals.open;
+      document.getElementById('kpiOverdue').textContent = data.totals.overdue;
+      document.getElementById('kpiCritical').textContent = data.totals.critical;
+      document.getElementById('kpiClosed').textContent = data.totals.closed;
+      document.getElementById('kpiRate').textContent = data.totals.closureRate + '%';
+      
+      // Status chart
+      renderBarChart('statusChart', 'statusLabels', data.statusCounts, 'status');
+      
+      // Priority chart
+      renderBarChart('priorityChart', 'priorityLabels', data.priorityCounts, 'priority-bar');
+      
+      // Zone table
+      var zoneHtml = '';
+      for (var zone in data.zoneData) {
+        var stats = data.zoneData[zone];
+        var healthClass = stats.overdue > 5 ? 'health-danger' : stats.overdue > 2 ? 'health-warning' : 'health-good';
+        zoneHtml += '<tr>' +
+          '<td><strong>' + zone + '</strong></td>' +
+          '<td>' + stats.total + '</td>' +
+          '<td>' + stats.open + '</td>' +
+          '<td style="color:' + (stats.overdue > 0 ? '#dc3545' : '#28a745') + '">' + stats.overdue + '</td>' +
+          '<td style="color:' + (stats.critical > 0 ? '#dc3545' : '#666') + '">' + stats.critical + '</td>' +
+          '<td><span class="health-dot ' + healthClass + '"></span></td>' +
+          '</tr>';
+      }
+      document.getElementById('zoneTable').innerHTML = zoneHtml;
+      
+      // Critical items
+      var criticalHtml = '';
+      if (data.criticalItems.length === 0) {
+        criticalHtml = '<div class="empty-state">✓ No critical items!</div>';
+      } else {
+        for (var i = 0; i < data.criticalItems.length; i++) {
+          var item = data.criticalItems[i];
+          criticalHtml += '<div class="critical-item">' +
+            '<strong>' + item.actionId + '</strong> - ' + item.plant + '<br>' +
+            '<small>' + item.issue + '...</small></div>';
+        }
+      }
+      document.getElementById('criticalItems').innerHTML = criticalHtml;
+      
+      // Overdue items
+      var overdueHtml = '';
+      if (data.overdueItems.length === 0) {
+        overdueHtml = '<tr><td colspan="5" class="empty-state">✓ No overdue items!</td></tr>';
+      } else {
+        for (var i = 0; i < data.overdueItems.length; i++) {
+          var item = data.overdueItems[i];
+          overdueHtml += '<tr>' +
+            '<td><code>' + item.actionId + '</code></td>' +
+            '<td>' + item.plant + '</td>' +
+            '<td>' + item.issue + '...</td>' +
+            '<td style="color:#dc3545">' + item.daysOpen + ' days</td>' +
+            '<td><span class="priority-' + item.priority.toLowerCase() + '">' + item.priority + '</span></td>' +
+            '</tr>';
+        }
+      }
+      document.getElementById('overdueTable').innerHTML = overdueHtml;
+    }
+    
+    function renderBarChart(chartId, labelsId, counts, prefix) {
+      var labels = Object.keys(counts);
+      var values = Object.values(counts);
+      var maxVal = Math.max.apply(null, values);
+      
+      var barsHtml = '';
+      var labelsHtml = '';
+      
+      for (var i = 0; i < labels.length; i++) {
+        var height = maxVal > 0 ? (values[i] / maxVal) * 100 : 0;
+        var cssClass = prefix + '-' + labels[i].toLowerCase().replace(/\s+/g, '');
+        barsHtml += '<div class="bar ' + cssClass + '" style="height:' + Math.max(height, 5) + '%">' +
+          '<span class="bar-value">' + values[i] + '</span></div>';
+        labelsHtml += '<span class="bar-label">' + labels[i] + '</span>';
+      }
+      
+      document.getElementById(chartId).innerHTML = barsHtml;
+      document.getElementById(labelsId).innerHTML = labelsHtml;
+    }
+    
+    // Load data on page load
+    loadData();
+  </script>
+</body>
+</html>
+

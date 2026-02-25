@@ -1,0 +1,264 @@
+<!DOCTYPE html>
+<html>
+<head>
+  <base target="_top">
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Simple RCA - Complete Issue</title>
+  <style>
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+    
+    body {
+      font-family: 'Segoe UI', Arial, sans-serif;
+      background: #f5f7fa;
+      padding: 20px;
+      color: #2c3e50;
+    }
+    
+    .container {
+      max-width: 600px;
+      margin: 0 auto;
+      background: white;
+      border-radius: 8px;
+      box-shadow: 0 4px 20px rgba(0,0,0,0.1);
+      overflow: hidden;
+    }
+    
+    .header {
+      background: linear-gradient(135deg, #27ae60 0%, #2ecc71 100%);
+      color: white;
+      padding: 20px;
+      text-align: center;
+    }
+    
+    .header h2 {
+      font-size: 20px;
+      margin-bottom: 5px;
+    }
+    
+    .header p {
+      font-size: 13px;
+      opacity: 0.9;
+    }
+    
+    .form-body {
+      padding: 25px;
+    }
+    
+    .form-group {
+      margin-bottom: 20px;
+    }
+    
+    label {
+      display: block;
+      font-weight: 600;
+      margin-bottom: 8px;
+      color: #2c3e50;
+      font-size: 14px;
+    }
+    
+    label .required {
+      color: #e74c3c;
+    }
+    
+    textarea {
+      width: 100%;
+      min-height: 100px;
+      padding: 10px;
+      border: 2px solid #ddd;
+      border-radius: 4px;
+      font-family: inherit;
+      font-size: 14px;
+      resize: vertical;
+      transition: border-color 0.3s;
+    }
+    
+    textarea:focus {
+      outline: none;
+      border-color: #3498db;
+    }
+    
+    .action-buttons {
+      display: flex;
+      gap: 10px;
+      justify-content: flex-end;
+      margin-top: 25px;
+      padding-top: 20px;
+      border-top: 1px solid #eee;
+    }
+    
+    button {
+      padding: 12px 24px;
+      border: none;
+      border-radius: 4px;
+      font-size: 14px;
+      font-weight: 600;
+      cursor: pointer;
+      transition: all 0.3s;
+    }
+    
+    .btn-cancel {
+      background: #95a5a6;
+      color: white;
+    }
+    
+    .btn-cancel:hover {
+      background: #7f8c8d;
+    }
+    
+    .btn-submit {
+      background: linear-gradient(135deg, #27ae60 0%, #2ecc71 100%);
+      color: white;
+    }
+    
+    .btn-submit:hover {
+      opacity: 0.9;
+      transform: translateY(-1px);
+      box-shadow: 0 4px 8px rgba(0,0,0,0.2);
+    }
+    
+    .btn-submit:disabled {
+      opacity: 0.5;
+      cursor: not-allowed;
+      transform: none;
+    }
+    
+    .info-box {
+      background: #e8f5e9;
+      border-left: 4px solid #27ae60;
+      padding: 12px;
+      margin-bottom: 20px;
+      border-radius: 4px;
+      font-size: 13px;
+      color: #2e7d32;
+    }
+    
+    .error-message {
+      color: #e74c3c;
+      font-size: 12px;
+      margin-top: 5px;
+      display: none;
+    }
+    
+    .error-message.show {
+      display: block;
+    }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <div class="header">
+      <h2>✓ Complete Issue - Root Cause Analysis</h2>
+      <p>Action ID: <strong id="actionIdDisplay"></strong></p>
+    </div>
+    
+    <div class="form-body">
+      <div class="info-box">
+        This issue will be archived after you submit the RCA. Please provide a brief root cause analysis.
+      </div>
+      
+      <form id="rcaForm">
+        <div class="form-group">
+          <label for="rootCause">Root Cause <span class="required">*</span></label>
+          <textarea id="rootCause" name="rootCause" placeholder="What was the underlying cause of this issue?" required></textarea>
+          <div class="error-message" id="rootCauseError">Root cause is required</div>
+        </div>
+        
+        <div class="form-group">
+          <label for="correctiveAction">Corrective Action <span class="required">*</span></label>
+          <textarea id="correctiveAction" name="correctiveAction" placeholder="What action was taken to fix this issue?" required></textarea>
+          <div class="error-message" id="correctiveActionError">Corrective action is required</div>
+        </div>
+        
+        <div class="form-group">
+          <label for="preventiveAction">Preventive Action</label>
+          <textarea id="preventiveAction" name="preventiveAction" placeholder="What will be done to prevent this from happening again? (optional)"></textarea>
+        </div>
+        
+        <div class="action-buttons">
+          <button type="button" class="btn-cancel" onclick="cancelRca()">Cancel</button>
+          <button type="submit" class="btn-submit" id="submitBtn">Complete & Archive</button>
+        </div>
+      </form>
+    </div>
+  </div>
+  
+  <script>
+    // Get action ID from server
+    const actionId = '<?!= actionId ?>';
+    document.getElementById('actionIdDisplay').textContent = actionId;
+    
+    // Form submission
+    document.getElementById('rcaForm').addEventListener('submit', function(e) {
+      e.preventDefault();
+      
+      // Validate required fields
+      const rootCause = document.getElementById('rootCause').value.trim();
+      const correctiveAction = document.getElementById('correctiveAction').value.trim();
+      
+      let isValid = true;
+      
+      if (!rootCause) {
+        document.getElementById('rootCauseError').classList.add('show');
+        isValid = false;
+      } else {
+        document.getElementById('rootCauseError').classList.remove('show');
+      }
+      
+      if (!correctiveAction) {
+        document.getElementById('correctiveActionError').classList.add('show');
+        isValid = false;
+      } else {
+        document.getElementById('correctiveActionError').classList.remove('show');
+      }
+      
+      if (!isValid) {
+        return;
+      }
+      
+      // Disable submit button
+      const submitBtn = document.getElementById('submitBtn');
+      submitBtn.disabled = true;
+      submitBtn.textContent = 'Processing...';
+      
+      // Submit RCA data
+      const rcaData = {
+        actionId: actionId,
+        rootCause: rootCause,
+        correctiveAction: correctiveAction,
+        preventiveAction: document.getElementById('preventiveAction').value.trim()
+      };
+      
+      google.script.run
+        .withSuccessHandler(function(result) {
+          if (result.success) {
+            google.script.host.close();
+            // Show success message
+            google.script.run.showSuccessMessage('Issue completed and archived successfully!');
+          } else {
+            alert('Error: ' + (result.error || 'Failed to complete issue'));
+            submitBtn.disabled = false;
+            submitBtn.textContent = 'Complete & Archive';
+          }
+        })
+        .withFailureHandler(function(error) {
+          alert('Error submitting RCA: ' + error.message);
+          submitBtn.disabled = false;
+          submitBtn.textContent = 'Complete & Archive';
+        })
+        .submitSimpleRcaAndArchive(rcaData);
+    });
+    
+    function cancelRca() {
+      if (confirm('Cancel RCA? The issue status will remain unchanged.')) {
+        google.script.host.close();
+      }
+    }
+  </script>
+</body>
+</html>
+

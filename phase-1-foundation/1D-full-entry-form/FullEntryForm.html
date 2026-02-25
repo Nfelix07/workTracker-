@@ -1,0 +1,1822 @@
+<!DOCTYPE html>
+<html>
+<head>
+  <base target="_top">
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Full Entry - ASU Tracker</title>
+  
+  <style>
+    /* Reset and Base Styles */
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+    
+    body {
+      font-family: 'Segoe UI', Arial, sans-serif;
+      font-size: 14px;
+      line-height: 1.5;
+      color: #333;
+      background: linear-gradient(135deg, #f5f7fa 0%, #e4e8ec 100%);
+      min-height: 100vh;
+      padding: 15px;
+    }
+    
+    /* Form Container */
+    .form-container {
+      background: #ffffff;
+      border-radius: 12px;
+      box-shadow: 0 4px 20px rgba(0, 0, 0, 0.1);
+      padding: 20px 25px;
+      max-width: 900px;
+      margin: 0 auto;
+    }
+    
+    /* Header */
+    .form-header {
+      text-align: center;
+      margin-bottom: 20px;
+      padding-bottom: 15px;
+      border-bottom: 2px solid #006272;
+    }
+    
+    .form-header h1 {
+      color: #006272;
+      font-size: 22px;
+      font-weight: 600;
+      margin-bottom: 5px;
+    }
+    
+    .form-header .subtitle {
+      color: #666;
+      font-size: 12px;
+    }
+    
+    /* Confirmation Modal */
+    .confirm-modal-overlay {
+      display: none;
+      position: fixed;
+      top: 0;
+      left: 0;
+      right: 0;
+      bottom: 0;
+      background: rgba(0, 0, 0, 0.5);
+      z-index: 1000;
+      justify-content: center;
+      align-items: center;
+    }
+    
+    .confirm-modal-overlay.active {
+      display: flex;
+    }
+    
+    .confirm-modal {
+      background: white;
+      border-radius: 12px;
+      padding: 24px;
+      max-width: 400px;
+      width: 90%;
+      box-shadow: 0 10px 40px rgba(0, 0, 0, 0.2);
+      text-align: center;
+    }
+    
+    .confirm-modal-icon {
+      font-size: 48px;
+      margin-bottom: 16px;
+    }
+    
+    .confirm-modal h3 {
+      margin: 0 0 8px 0;
+      color: #2c3e50;
+      font-size: 20px;
+    }
+    
+    .confirm-modal p {
+      margin: 0 0 20px 0;
+      color: #666;
+      font-size: 14px;
+    }
+    
+    .confirm-modal-actions {
+      display: flex;
+      gap: 12px;
+      justify-content: center;
+    }
+    
+    .confirm-modal-btn {
+      padding: 10px 24px;
+      border-radius: 6px;
+      font-size: 14px;
+      font-weight: 500;
+      cursor: pointer;
+      border: none;
+      transition: all 0.2s;
+    }
+    
+    .confirm-modal-btn.primary {
+      background: #006272;
+      color: white;
+    }
+    
+    .confirm-modal-btn.primary:hover {
+      background: #004d5a;
+    }
+    
+    .confirm-modal-btn.secondary {
+      background: #e0e0e0;
+      color: #333;
+    }
+    
+    .confirm-modal-btn.secondary:hover {
+      background: #d0d0d0;
+    }
+    
+    /* Tabs */
+    .tabs {
+      display: flex;
+      border-bottom: 2px solid #e0e0e0;
+      margin-bottom: 20px;
+    }
+    
+    .tab {
+      padding: 10px 20px;
+      cursor: pointer;
+      border: none;
+      background: none;
+      font-size: 14px;
+      font-weight: 500;
+      color: #666;
+      position: relative;
+      transition: all 0.2s ease;
+    }
+    
+    .tab:hover {
+      color: #006272;
+    }
+    
+    .tab.active {
+      color: #006272;
+    }
+    
+    .tab.active::after {
+      content: '';
+      position: absolute;
+      bottom: -2px;
+      left: 0;
+      right: 0;
+      height: 2px;
+      background: #006272;
+    }
+    
+    .tab-icon {
+      margin-right: 6px;
+    }
+    
+    /* Tab Content */
+    .tab-content {
+      display: none;
+    }
+    
+    .tab-content.active {
+      display: block;
+    }
+    
+    /* Section Headers */
+    .section-header {
+      background: #f8f9fa;
+      padding: 10px 15px;
+      margin: 15px -25px;
+      border-left: 4px solid #006272;
+      font-weight: 600;
+      color: #006272;
+      font-size: 14px;
+    }
+    
+    .section-header:first-child {
+      margin-top: 0;
+    }
+    
+    /* Form Grid */
+    .form-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 15px;
+      padding: 15px 0;
+    }
+    
+    .form-grid-3 {
+      grid-template-columns: 1fr 1fr 1fr;
+    }
+    
+    /* Form Groups */
+    .form-group {
+      margin-bottom: 0;
+    }
+    
+    .form-group.full-width {
+      grid-column: span 2;
+    }
+    
+    .form-group.span-3 {
+      grid-column: span 3;
+    }
+    
+    .form-group label {
+      display: block;
+      font-weight: 600;
+      color: #333;
+      margin-bottom: 5px;
+      font-size: 12px;
+    }
+    
+    .form-group label .required {
+      color: #cc0000;
+      margin-left: 2px;
+    }
+    
+    .form-group label .optional {
+      color: #999;
+      font-weight: normal;
+      font-size: 11px;
+    }
+    
+    .form-group .help-text {
+      font-size: 11px;
+      color: #888;
+      margin-top: 3px;
+    }
+    
+    /* Input Styles */
+    input[type="text"],
+    input[type="date"],
+    input[type="number"],
+    input[type="email"],
+    select,
+    textarea {
+      width: 100%;
+      padding: 8px 10px;
+      border: 1px solid #ddd;
+      border-radius: 5px;
+      font-size: 13px;
+      font-family: inherit;
+      transition: all 0.2s ease;
+      background: #fff;
+    }
+    
+    input:hover,
+    select:hover,
+    textarea:hover {
+      border-color: #bbb;
+    }
+    
+    input:focus,
+    select:focus,
+    textarea:focus {
+      outline: none;
+      border-color: #006272;
+      box-shadow: 0 0 0 3px rgba(0, 98, 114, 0.15);
+    }
+    
+    textarea {
+      min-height: 70px;
+      resize: vertical;
+    }
+    
+    textarea.large {
+      min-height: 100px;
+    }
+    
+    select {
+      cursor: pointer;
+      appearance: none;
+      background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='12' viewBox='0 0 12 12'%3E%3Cpath fill='%23333' d='M6 8L1 3h10z'/%3E%3C/svg%3E");
+      background-repeat: no-repeat;
+      background-position: right 10px center;
+      padding-right: 30px;
+    }
+    
+    /* Disabled/Readonly */
+    input:disabled,
+    select:disabled,
+    textarea:disabled {
+      background: #f5f5f5;
+      cursor: not-allowed;
+    }
+    
+    input.readonly {
+      background: #f9f9f9;
+      color: #666;
+    }
+    
+    /* Character Counter */
+    .char-count {
+      text-align: right;
+      font-size: 10px;
+      color: #999;
+      margin-top: 2px;
+    }
+    
+    .char-count.warning { color: #ff9800; }
+    .char-count.danger { color: #cc0000; }
+    
+    /* Error Styles */
+    .form-group.has-error input,
+    .form-group.has-error select,
+    .form-group.has-error textarea {
+      border-color: #cc0000;
+      background-color: #fff8f8;
+    }
+    
+    .error-message {
+      color: #cc0000;
+      font-size: 11px;
+      margin-top: 3px;
+      display: none;
+    }
+    
+    .form-group.has-error .error-message {
+      display: block;
+    }
+    
+    /* Inline Fields */
+    .inline-group {
+      display: flex;
+      gap: 10px;
+      align-items: flex-end;
+    }
+    
+    .inline-group .form-group {
+      flex: 1;
+    }
+    
+    /* Cost Input */
+    .cost-input-wrapper {
+      position: relative;
+    }
+    
+    .cost-input-wrapper::before {
+      content: '$';
+      position: absolute;
+      left: 10px;
+      top: 50%;
+      transform: translateY(-50%);
+      color: #666;
+    }
+    
+    .cost-input-wrapper input {
+      padding-left: 22px;
+    }
+    
+    /* Checkbox/Radio */
+    .checkbox-group {
+      display: flex;
+      gap: 20px;
+      flex-wrap: wrap;
+    }
+    
+    .checkbox-item {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      cursor: pointer;
+    }
+    
+    .checkbox-item input {
+      width: auto;
+    }
+    
+    /* Production Risk Highlight */
+    .safety-highlight {
+      padding: 10px;
+      border-radius: 6px;
+      margin-bottom: 10px;
+    }
+    
+    .safety-low { background: #e8f5e9; border: 1px solid #c8e6c9; }
+    .safety-medium { background: #fff3e0; border: 1px solid #ffe0b2; }
+    .safety-high { background: #ffebee; border: 1px solid #ffcdd2; }
+    .safety-critical { background: #ffcdd2; border: 1px solid #ef9a9a; }
+    
+    /* Button Styles */
+    .button-group {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-top: 20px;
+      padding-top: 15px;
+      border-top: 1px solid #eee;
+    }
+    
+    .button-group-left {
+      display: flex;
+      gap: 10px;
+    }
+    
+    .button-group-right {
+      display: flex;
+      gap: 10px;
+    }
+    
+    .btn {
+      padding: 10px 20px;
+      font-size: 13px;
+      font-weight: 600;
+      border: none;
+      border-radius: 5px;
+      cursor: pointer;
+      transition: all 0.2s ease;
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+    }
+    
+    .btn-primary {
+      background: #006272;
+      color: white;
+    }
+    
+    .btn-primary:hover {
+      background: #004d5a;
+      transform: translateY(-1px);
+      box-shadow: 0 3px 10px rgba(0, 98, 114, 0.3);
+    }
+    
+    .btn-primary:disabled {
+      background: #ccc;
+      cursor: not-allowed;
+      transform: none;
+      box-shadow: none;
+    }
+    
+    .btn-secondary {
+      background: #f5f5f5;
+      color: #333;
+      border: 1px solid #ddd;
+    }
+    
+    .btn-secondary:hover {
+      background: #e8e8e8;
+    }
+    
+    .btn-success {
+      background: #28a745;
+      color: white;
+    }
+    
+    .btn-success:hover {
+      background: #218838;
+    }
+    
+    .btn-sm {
+      padding: 6px 12px;
+      font-size: 12px;
+    }
+    
+    /* Status Messages */
+    /* IMPORTANT: do not use #status here because the form has a <select id="status"> */
+    #statusMessage {
+      margin-top: 15px;
+      padding: 10px 15px;
+      border-radius: 5px;
+      display: none;
+      align-items: center;
+      gap: 8px;
+      font-size: 13px;
+    }
+    
+    #statusMessage.show { display: flex; }
+    #statusMessage.success { background: #d4edda; color: #155724; border: 1px solid #c3e6cb; }
+    #statusMessage.error { background: #f8d7da; color: #721c24; border: 1px solid #f5c6cb; }
+    #statusMessage.loading { background: #fff3cd; color: #856404; border: 1px solid #ffeeba; }
+    
+    /* Spinner */
+    .spinner {
+      width: 16px;
+      height: 16px;
+      border: 2px solid currentColor;
+      border-top-color: transparent;
+      border-radius: 50%;
+      animation: spin 0.8s linear infinite;
+    }
+    
+    @keyframes spin {
+      to { transform: rotate(360deg); }
+    }
+    
+    /* Progress Indicator */
+    .progress-bar {
+      height: 4px;
+      background: #e0e0e0;
+      border-radius: 2px;
+      margin-bottom: 15px;
+      overflow: hidden;
+    }
+    
+    .progress-fill {
+      height: 100%;
+      background: #006272;
+      transition: width 0.3s ease;
+    }
+    
+    /* Responsive */
+    @media (max-width: 700px) {
+      .form-grid,
+      .form-grid-3 {
+        grid-template-columns: 1fr;
+      }
+      
+      .form-group.full-width,
+      .form-group.span-3 {
+        grid-column: span 1;
+      }
+      
+      .tabs {
+        flex-wrap: wrap;
+      }
+      
+      .tab {
+        padding: 8px 12px;
+        font-size: 12px;
+      }
+      
+      .button-group {
+        flex-direction: column;
+        gap: 10px;
+      }
+      
+      .button-group-left,
+      .button-group-right {
+        width: 100%;
+        justify-content: center;
+      }
+    }
+  </style>
+</head>
+
+<body>
+  <!-- Server-injected bootstrap options to avoid an extra google.script.run round-trip -->
+  <textarea id="bootstrapOptionsJson" style="display:none;"><?!= (typeof bootstrapOptions !== 'undefined' && bootstrapOptions) ? JSON.stringify(bootstrapOptions) : 'null' ?></textarea>
+  <div class="form-container">
+    <div class="form-header">
+      <h1>📋 Full Entry Form</h1>
+      <div class="subtitle">Complete issue documentation with all fields</div>
+    </div>
+    
+    <!-- Progress Bar -->
+    <div class="progress-bar">
+      <div class="progress-fill" id="progressFill" style="width: 0%"></div>
+    </div>
+    
+    <!-- Tabs -->
+    <div class="tabs">
+      <button class="tab active" data-tab="essential" onclick="switchTab('essential')">
+        <span class="tab-icon">📝</span>Essential
+      </button>
+      <button class="tab" data-tab="details" onclick="switchTab('details')">
+        <span class="tab-icon">📊</span>Details
+      </button>
+      <button class="tab" data-tab="tracking" onclick="switchTab('tracking')">
+        <span class="tab-icon">📅</span>Tracking
+      </button>
+      <button class="tab" data-tab="compliance" onclick="switchTab('compliance')">
+        <span class="tab-icon">✅</span>Compliance
+      </button>
+      <button class="tab" data-tab="costs" onclick="switchTab('costs')">
+        <span class="tab-icon">💰</span>Costs
+      </button>
+    </div>
+    
+    <form id="fullEntryForm" novalidate>
+      
+      <!-- TAB 1: Essential Information -->
+      <div class="tab-content active" id="tab-essential">
+        
+        <div class="section-header">📍 Location & Identification</div>
+        <div class="form-grid">
+          <div class="form-group">
+            <label for="actionId">Action ID <span class="optional">(auto-generated)</span></label>
+            <input type="text" id="actionId" name="actionId" class="readonly" readonly placeholder="Will be generated on save">
+          </div>
+          
+          <div class="form-group">
+            <label for="plant">Plant <span class="required">*</span></label>
+            <select id="plant" name="plant" required>
+              <option value="">Select Plant...</option>
+            </select>
+            <div class="error-message">Please select a plant</div>
+          </div>
+
+          <div class="form-group">
+            <label for="sourceCode">Action ID Code <span class="required">*</span></label>
+            <select id="sourceCode" name="sourceCode" required>
+              <option value="">Select Code...</option>
+            </select>
+            <div class="error-message">Please select an Action ID code</div>
+          </div>
+          
+          <div class="form-group">
+            <label for="zone">Zone <span class="optional">(auto-populated)</span></label>
+            <input type="text" id="zone" name="zone" class="readonly" readonly>
+          </div>
+          
+          <div class="form-group">
+            <label for="systemTag">System Tag / Asset ID <span class="required">*</span></label>
+            <input type="text" id="systemTag" name="systemTag" placeholder="Equipment or area (e.g., Feed Compressor, FIC-7038)" maxlength="100" required>
+            <div class="error-message">System tag is required (2-100 characters)</div>
+          </div>
+          
+          <div class="form-group">
+            <label for="equipmentType">Equipment Type <span class="optional">(optional)</span></label>
+            <select id="equipmentType" name="equipmentType">
+              <option value="">Select Type...</option>
+              <option value="Compressor">Compressor</option>
+              <option value="Pump">Pump</option>
+              <option value="Heat Exchanger">Heat Exchanger</option>
+              <option value="Turbine">Turbine</option>
+              <option value="Valve">Valve</option>
+              <option value="Instrument">Instrument</option>
+              <option value="Electrical">Electrical</option>
+              <option value="Piping">Piping</option>
+              <option value="Vessel">Vessel</option>
+              <option value="Column">Column</option>
+              <option value="Other">Other</option>
+            </select>
+          </div>
+        </div>
+        
+        <div class="section-header">📂 Classification</div>
+        <div class="form-grid form-grid-3">
+          <div class="form-group">
+            <label for="category">Category Type <span class="required">*</span></label>
+            <select id="category" name="category" required>
+              <option value="">Select Category Type...</option>
+            </select>
+            <div class="error-message">Please select a category</div>
+          </div>
+          
+          <div class="form-group">
+            <label for="subcategory">Sub-Category <span class="optional">(optional)</span></label>
+            <select id="subcategory" name="subcategory">
+              <option value="">Select Sub-Category...</option>
+            </select>
+          </div>
+          
+          <div class="form-group">
+            <label for="priority">Priority <span class="required">*</span></label>
+            <select id="priority" name="priority" required>
+              <option value="">Select Priority...</option>
+              <option value="Critical">Critical - Immediate</option>
+              <option value="High">High - This Week</option>
+              <option value="Medium">Medium - This Month</option>
+              <option value="Low">Low - When Resources Allow</option>
+            </select>
+          </div>
+        </div>
+        
+        <div class="section-header">📝 Issue Description</div>
+        <div class="form-grid">
+          <div class="form-group full-width">
+            <label for="issueDescription">Issue Description <span class="required">*</span></label>
+            <textarea id="issueDescription" name="issueDescription" class="large"
+                      placeholder="Describe the issue clearly and concisely. Include symptoms, observations, and any relevant context..."
+                      maxlength="2000" required></textarea>
+            <div class="char-count"><span id="issueCharCount">0</span> / 2000</div>
+            <div class="error-message">Description must be at least 10 characters</div>
+          </div>
+          
+          <div class="form-group full-width">
+            <label for="immediateAction">Immediate Action Taken <span class="required">*</span></label>
+            <textarea id="immediateAction" name="immediateAction"
+                      placeholder="What immediate action has been or will be taken to address this issue..."
+                      maxlength="1000" required></textarea>
+            <div class="char-count"><span id="actionCharCount">0</span> / 1000</div>
+            <div class="error-message">Action is required</div>
+          </div>
+        </div>
+        
+      </div>
+      
+      <!-- TAB 2: Details -->
+      <div class="tab-content" id="tab-details">
+        
+        <div class="section-header">⚠️ Impact Assessment</div>
+        <div class="form-grid">
+          <div class="form-group">
+            <label for="productionImpact">Production Impact <span class="required">*</span></label>
+            <select id="productionImpact" name="productionImpact" required>
+              <option value="">Select Impact...</option>
+            </select>
+          </div>
+        </div>
+        
+        <div class="section-header">🔧 Technical Details</div>
+        <div class="form-grid">
+          <div class="form-group full-width">
+            <label for="rootCause">Root Cause <span class="optional">(if known)</span></label>
+            <textarea id="rootCause" name="rootCause"
+                      placeholder="Describe the identified or suspected root cause..."></textarea>
+          </div>
+          
+          <div class="form-group full-width">
+            <label for="lessonsLearned">Lessons Learned <span class="optional">(can be added early or upon completion)</span></label>
+            <textarea id="lessonsLearned" name="lessonsLearned"
+                      placeholder="What was learned from this issue? Best practices, recommendations, or knowledge to share..."></textarea>
+          </div>
+          
+          <div class="form-group full-width">
+            <label for="recommendedAction">Recommended Long-term Action</label>
+            <textarea id="recommendedAction" name="recommendedAction"
+                      placeholder="Describe recommended permanent fix or improvement..."></textarea>
+          </div>
+        </div>
+        
+        <div class="section-header">🔗 References</div>
+        <div class="form-grid form-grid-3">
+          <div class="form-group">
+            <label for="workOrderNumber">Work Order # <span class="optional">(SAP)</span></label>
+            <input type="text" id="workOrderNumber" name="workOrderNumber" placeholder="e.g., 4500012345">
+          </div>
+          
+          <div class="form-group">
+            <label for="woStatus">WO Status</label>
+            <select id="woStatus" name="woStatus">
+              <option value="">Select...</option>
+              <option value="Not Started">Not Started</option>
+              <option value="In Progress">In Progress</option>
+              <option value="On Hold">On Hold</option>
+              <option value="Closed">Closed</option>
+            </select>
+          </div>
+          
+          <div class="form-group">
+            <label for="woFollowupDate">WO Follow-up Date</label>
+            <input type="date" id="woFollowupDate" name="woFollowupDate">
+          </div>
+        </div>
+
+        
+      </div>
+      
+      <!-- TAB 3: Tracking -->
+      <div class="tab-content" id="tab-tracking">
+        
+        <div class="section-header">👥 Assignment</div>
+        <div class="form-grid">
+          <div class="form-group">
+            <label for="responsible">Responsible Party <span class="required">*</span></label>
+            <select id="responsible" name="responsible" required onchange="handleResponsibleChange(this.value)">
+              <option value="">Select Responsible...</option>
+            </select>
+            <div class="error-message">Please assign responsibility</div>
+          </div>
+          
+        </div>
+        
+        <div class="section-header">📅 Timeline</div>
+        <div class="form-grid form-grid-2">
+          <div class="form-group">
+            <label for="targetDate">Target Completion <span class="required">*</span></label>
+            <input type="date" id="targetDate" name="targetDate" required>
+            <div class="error-message">Target date is required</div>
+          </div>
+          
+          <div class="form-group">
+            <label for="completionDate">Completion Date <span class="optional">(when complete)</span></label>
+            <input type="date" id="completionDate" name="completionDate">
+          </div>
+        </div>
+        
+        <div class="section-header">📊 Status</div>
+        <div class="form-grid">
+          <div class="form-group">
+            <label for="status">Current Status <span class="required">*</span></label>
+            <select id="status" name="status" required onchange="handleStatusChange()">
+              <option value="Open">Open</option>
+              <option value="In Progress">In Progress</option>
+              <option value="Pending Parts">Pending Parts</option>
+              <option value="Pending Approval">Pending Approval</option>
+              <option value="Pending Outage">Pending Outage</option>
+              <option value="On Hold">On Hold</option>
+              <option value="Complete">Complete</option>
+              <option value="Cancelled">Cancelled</option>
+            </select>
+          </div>
+          
+          <div class="form-group">
+            <label for="percentComplete">Percent Complete</label>
+            <select id="percentComplete" name="percentComplete">
+              <option value="0">0%</option>
+              <option value="25">25%</option>
+              <option value="50">50%</option>
+              <option value="75">75%</option>
+              <option value="100">100%</option>
+            </select>
+          </div>
+          
+        </div>
+        
+      </div>
+      
+      <!-- TAB 4: Compliance -->
+      <div class="tab-content" id="tab-compliance">
+        
+        <div class="section-header">📋 Management of Change (MOC)</div>
+        <div class="form-grid">
+          <div class="form-group">
+            <label for="mocRequired">MOC Required? <span class="required">*</span></label>
+            <select id="mocRequired" name="mocRequired" required onchange="toggleMOCFields()">
+              <option value="No" selected>No - Not Required</option>
+              <option value="Yes">Yes - MOC Required</option>
+              <option value="TBD">TBD - Under Review</option>
+            </select>
+          </div>
+          
+          <div class="form-group" id="mocNumberGroup" style="display: none;">
+            <label for="mocNumber">MOC Number</label>
+            <input type="text" id="mocNumber" name="mocNumber" placeholder="e.g., MOC-2025-001">
+          </div>
+          
+          <div class="form-group" id="mocStatusGroup" style="display: none;">
+            <label for="mocStatus">MOC Status</label>
+            <select id="mocStatus" name="mocStatus">
+              <option value="">Select...</option>
+              <option value="Not Started">Not Started</option>
+              <option value="In Review">In Review</option>
+              <option value="Approved">Approved</option>
+              <option value="Implemented">Implemented</option>
+              <option value="Closed">Closed</option>
+            </select>
+          </div>
+
+          <div class="form-group" id="mocFollowupGroup" style="display: none;">
+            <label for="mocFollowupDate">MOC Follow-up Date</label>
+            <input type="date" id="mocFollowupDate" name="mocFollowupDate">
+          </div>
+        </div>
+
+        <div class="section-header">📡 ROCC Support</div>
+        <div class="form-grid form-grid-2">
+          <div class="form-group">
+            <label for="roccSupport">ROCC Support Needed?</label>
+            <select id="roccSupport" name="roccSupport" onchange="handleRoccSupportChange(this.value, true)">
+              <option value="">Select...</option>
+              <option value="Yes">Yes - Escalate to ROCC Dashboard</option>
+              <option value="No">No - Handled locally</option>
+            </select>
+            <div class="help-text">Select Yes to escalate to ROCC Dashboard</div>
+          </div>
+          
+          <div class="form-group" id="roccTypeGroup" style="display: none;">
+            <label for="roccType">ROCC Support Type <span class="required">*</span></label>
+            <input type="text" id="roccType" readonly placeholder="Click to select..." onclick="showRoccTypeModal()" style="cursor: pointer; background: #f8f9fa;">
+            <input type="hidden" id="roccTypeValue" name="supportNeeded">
+          </div>
+        </div>
+        
+        <div class="form-group" id="roccNotesGroup" style="display: none;">
+          <label for="roccNotes">ROCC Notes <span class="optional">(optional)</span></label>
+          <input type="text" id="roccNotes" name="roccNotes" placeholder="Additional details for ROCC team..." maxlength="200">
+        </div>
+        
+        
+      </div>
+      
+      <!-- TAB 5: Costs -->
+      <div class="tab-content" id="tab-costs">
+        
+        <div class="section-header">💵 Cost Tracking</div>
+        <div class="form-grid">
+          <div class="form-group">
+            <label for="actualCost">Actual Cost <span class="optional">(upon completion)</span></label>
+            <div class="cost-input-wrapper">
+              <input type="number" id="actualCost" name="actualCost" min="0" step="100" placeholder="0">
+            </div>
+            <div class="help-text">Total cost to resolve (materials, labor, contractor, etc.)</div>
+          </div>
+        </div>
+        
+        <div class="section-header">📉 Production Loss</div>
+        <div class="form-grid">
+          <div class="form-group">
+            <label for="productionLossHours">Production Loss (Hours)</label>
+            <input type="number" id="productionLossHours" name="productionLossHours" min="0" step="0.5" placeholder="0">
+          </div>
+          
+          <div class="form-group">
+            <label for="productionLossValue">Est. Production Loss Value</label>
+            <div class="cost-input-wrapper">
+              <input type="number" id="productionLossValue" name="productionLossValue" min="0" step="1000" placeholder="0">
+            </div>
+          </div>
+          
+        </div>
+        
+        <div class="section-header">⚡ Efficiency</div>
+        <div class="form-grid">
+          <div class="form-group">
+            <label for="potentialDollars">Potential Dollars <span class="optional">(efficiency savings)</span></label>
+            <div class="cost-input-wrapper">
+              <input type="number" id="potentialDollars" name="potentialDollars" min="0" step="1000" placeholder="0">
+            </div>
+            <div class="help-text">Estimated potential cost savings or efficiency improvements</div>
+          </div>
+        </div>
+        
+        <div class="section-header">📝 Additional Notes</div>
+        <div class="form-grid">
+          <div class="form-group full-width">
+            <label for="remarks">Remarks / Additional Information</label>
+            <textarea id="remarks" name="remarks" class="large"
+                      placeholder="Any additional notes, follow-up items, or historical context..."></textarea>
+          </div>
+        </div>
+        
+      </div>
+      
+      <!-- Button Group -->
+      <div class="button-group">
+        <div class="button-group-left">
+          <button type="button" class="btn btn-secondary" onclick="resetForm()">🔄 Reset</button>
+          <button type="button" class="btn btn-secondary" onclick="saveDraft()">💾 Save Draft</button>
+        </div>
+        <div class="button-group-right">
+          <button type="button" class="btn btn-secondary" onclick="google.script.host.close()">✕ Cancel</button>
+          <button type="submit" class="btn btn-primary" id="submitBtn">✓ Save Entry</button>
+        </div>
+      </div>
+    </form>
+    
+    <div id="statusMessage">
+      <span class="status-icon"></span>
+      <span class="status-text"></span>
+    </div>
+  </div>
+
+  <!-- ROCC Support Type Modal -->
+  <div id="roccTypeModal" class="rocc-modal-overlay">
+    <div class="rocc-modal-content">
+      <h3 style="margin-bottom: 8px;">📡 ROCC Support Type</h3>
+      <p style="margin: 0 0 12px; color: #666; font-size: 13px;">Select the type(s) of assistance needed:</p>
+      
+      <div class="rocc-options-grid">
+        <label class="rocc-type-option">
+          <input type="checkbox" name="roccTypeCheck" value="Monitoring">
+          <span>📊 Monitoring</span>
+        </label>
+        <label class="rocc-type-option">
+          <input type="checkbox" name="roccTypeCheck" value="Adjustment">
+          <span>🔧 Adjustment</span>
+        </label>
+        <label class="rocc-type-option">
+          <input type="checkbox" name="roccTypeCheck" value="Troubleshooting">
+          <span>🔍 Troubleshooting</span>
+        </label>
+        <label class="rocc-type-option">
+          <input type="checkbox" name="roccTypeCheck" value="Coordination">
+          <span>🤝 Coordination</span>
+        </label>
+        <label class="rocc-type-option">
+          <input type="checkbox" name="roccTypeCheck" value="Emergency">
+          <span>🚨 Emergency</span>
+        </label>
+        <label class="rocc-type-option">
+          <input type="checkbox" name="roccTypeCheck" value="Data Analysis">
+          <span>📈 Data Analysis</span>
+        </label>
+        <label class="rocc-type-option">
+          <input type="checkbox" name="roccTypeCheck" value="24/7 Ops">
+          <span>🏭 24/7 Operations</span>
+        </label>
+        <label class="rocc-type-option">
+          <input type="checkbox" name="roccTypeCheck" value="Other">
+          <span>📝 Other</span>
+        </label>
+      </div>
+      
+      <div class="rocc-modal-actions">
+        <button type="button" class="btn btn-secondary" onclick="cancelRoccType()">Cancel</button>
+        <button type="button" class="btn btn-primary" onclick="confirmRoccType()">Confirm</button>
+      </div>
+    </div>
+  </div>
+  
+  <style>
+    /* ROCC Modal Styles */
+    .rocc-modal-overlay {
+      position: fixed;
+      top: 0;
+      left: 0;
+      right: 0;
+      bottom: 0;
+      background: rgba(0, 0, 0, 0.5);
+      display: none;
+      justify-content: center;
+      align-items: center;
+      z-index: 9999;
+    }
+    .rocc-modal-overlay.active {
+      display: flex;
+    }
+    .rocc-modal-content {
+      background: white;
+      border-radius: 12px;
+      padding: 20px;
+      max-width: 380px;
+      width: 90%;
+      box-shadow: 0 10px 40px rgba(0, 0, 0, 0.25);
+    }
+    .rocc-options-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 8px;
+      margin-bottom: 16px;
+      max-height: 250px;
+      overflow-y: auto;
+    }
+    .rocc-type-option {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      padding: 10px 12px;
+      background: #f8f9fa;
+      border: 1px solid #e9ecef;
+      border-radius: 8px;
+      cursor: pointer;
+      font-size: 13px;
+      transition: all 0.15s;
+    }
+    .rocc-type-option:hover {
+      background: #e9ecef;
+      border-color: #006272;
+    }
+    .rocc-type-option input[type="checkbox"] {
+      width: 16px;
+      height: 16px;
+      margin: 0;
+      accent-color: #006272;
+    }
+    .rocc-type-option:has(input:checked) {
+      background: #e6f2f4;
+      border-color: #006272;
+    }
+    .rocc-type-option:has(input:checked) span {
+      color: #006272;
+      font-weight: 500;
+    }
+    .rocc-modal-actions {
+      display: flex;
+      gap: 12px;
+      justify-content: flex-end;
+    }
+    .rocc-modal-actions .btn {
+      padding: 10px 20px;
+    }
+  </style>
+
+  <script>
+    // ============================================
+    // INITIALIZATION
+    // ============================================
+    
+    let fullEntryOptions = { subCategories: {} };
+    
+    // Edit mode context from template (use JSON.stringify to avoid syntax errors when undefined)
+    const EDIT_MODE = <?!= JSON.stringify((editMode === true || editMode === 'true' || (actionId && String(actionId).trim() !== "")) ? true : false) ?>;
+    const EDIT_ACTION_ID = <?!= JSON.stringify(actionId || "") ?>;
+    const PREFILL = <?!= prefillData ? JSON.stringify(prefillData) : 'null' ?>;
+    const DASH_ZONE = <?!= JSON.stringify(zone || "") ?>;
+    const OPENED_FROM_DASHBOARD = <?!= JSON.stringify(!!openedFromDashboard) ?>;
+    
+    document.addEventListener('DOMContentLoaded', function() {
+      setupEventListeners();
+      loadOptions();
+    });
+    
+    /**
+     * Load dropdown options from server
+     * After options load, either load edit data or set defaults
+     */
+    function loadOptions() {
+      // Prefer server-injected bootstrap options (faster + avoids transient google.script.run failures).
+      try {
+        const el = document.getElementById('bootstrapOptionsJson');
+        const raw = String((el && (el.value !== undefined ? el.value : el.textContent)) || '').trim();
+        if (raw && raw !== 'null') {
+          const bootstrap = JSON.parse(raw);
+          if (bootstrap && typeof bootstrap === 'object') {
+            populateDropdowns(bootstrap);
+            afterOptionsLoaded_();
+            return;
+          }
+        }
+      } catch (e) {}
+
+      google.script.run
+        .withSuccessHandler(function(options) {
+          populateDropdowns(options);
+          afterOptionsLoaded_();
+        })
+        .withFailureHandler(handleOptionsError)
+        .getFullEntryOptions();
+    }
+
+    function afterOptionsLoaded_() {
+      if (EDIT_MODE && (PREFILL || EDIT_ACTION_ID)) {
+        if (PREFILL) {
+          populateFormWithData(PREFILL);
+          // When editing from a dashboard, default to the first tab so Action ID + basics are visible.
+          if (OPENED_FROM_DASHBOARD) switchTab('essential');
+          showStatus('success', 'Entry loaded for editing');
+          setTimeout(() => {
+            const s = document.getElementById('statusMessage');
+            if (s) s.classList.remove('show');
+          }, 1500);
+        } else {
+          loadEditData();
+        }
+      } else {
+        setDefaults();
+        updateProgress();
+      }
+    }
+    
+    /**
+     * Load existing data for edit mode
+     */
+    function loadEditData() {
+      showStatus('loading', 'Loading entry data...');
+      
+      google.script.run
+        .withSuccessHandler(function(data) {
+          if (data) {
+            populateFormWithData(data);
+            showStatus('success', 'Entry loaded for editing');
+            setTimeout(() => {
+              const s = document.getElementById('statusMessage');
+              if (s) s.classList.remove('show');
+            }, 1500);
+          } else {
+            showStatus('error', 'Entry not found');
+          }
+        })
+        .withFailureHandler(function(error) {
+          showStatus('error', 'Failed to load entry: ' + error.message);
+        })
+        .getIssueDataForEdit(EDIT_ACTION_ID, DASH_ZONE);
+    }
+    
+    /**
+     * Populate form fields with existing data
+     */
+    function populateFormWithData(data) {
+      console.log('Populating form with data:', data);
+      
+      // Map normalized data keys to form field IDs
+      // Key = data field from getIssueDataForEdit, Value = form element ID
+      // Map schema field names to form element IDs
+      const fieldMappings = {
+        // Identification
+        'actionId': 'actionId',
+        // Location
+        'plant': 'plant',
+        'zone': 'zone',
+        'systemTag': 'systemTag',
+        'equipmentType': 'equipmentType',
+        // Classification
+        'category': 'category',
+        'subCategory': 'subcategory',
+        'productionImpact': 'productionImpact',
+        // Description
+        'issueDescription': 'issueDescription',
+        'immediateAction': 'immediateAction',
+        'correctiveAction': 'recommendedAction',
+        // Assignment
+        'responsible': 'responsible',
+        'priority': 'priority',
+        'targetDate': 'targetDate',
+        'status': 'status',
+        // Progress
+        'percentComplete': 'percentComplete',
+        'completionDate': 'completionDate',
+        // Work Order
+        'woNumber': 'workOrderNumber',
+        'woStatus': 'woStatus',
+        'woFollowupDate': 'woFollowupDate',
+        // MOC
+        'mocRequired': 'mocRequired',
+        'mocSapNumber': 'mocNumber',
+        'mocStatus': 'mocStatus',
+        'mocFollowupDate': 'mocFollowupDate',
+        // RCA
+        'rootCause': 'rootCause',
+        'actualCost': 'actualCost',
+        'lessonsLearned': 'lessonsLearned',
+        // ROCC
+        'roccSupport': 'roccSupport',
+        'supportNeeded': 'roccTypeValue', // Hidden field, also update display
+        'roccNotes': 'roccNotes',
+        // Production Loss
+        'prodLossHours': 'productionLossHours',
+        'prodLossValue': 'productionLossValue',
+        // Efficiency
+        'potentialDollars': 'potentialDollars',
+        // Notes
+        'notes': 'remarks'
+      };
+      
+      for (const [dataKey, formId] of Object.entries(fieldMappings)) {
+        const element = document.getElementById(formId);
+        if (!element) {
+          console.log('Element not found for:', formId);
+          continue;
+        }
+        
+        let value = data[dataKey];
+        if (value === undefined || value === null || value === '') continue;
+        
+        console.log('Setting field', formId, 'to', value);
+        
+        // Handle date fields
+        if (element.type === 'date' && value) {
+          try {
+            if (value instanceof Date || (typeof value === 'object' && value.getTime)) {
+              value = new Date(value).toISOString().split('T')[0];
+            } else if (typeof value === 'string') {
+              // Handle various date formats
+              if (value.includes('T')) {
+                value = value.split('T')[0];
+              } else if (value.includes('/')) {
+                // MM/DD/YYYY format
+                const parts = value.split('/');
+                if (parts.length === 3) {
+                  value = `${parts[2]}-${parts[0].padStart(2, '0')}-${parts[1].padStart(2, '0')}`;
+                }
+              }
+            }
+          } catch (e) {
+            console.log('Date parse error for', formId, ':', e);
+          }
+        }
+        
+        element.value = value;
+      }
+      
+      // Set MOC required if MOC number exists
+      try {
+        const mocReq = document.getElementById('mocRequired');
+        if (mocReq) {
+          if (data.mocRequired) {
+            mocReq.value = data.mocRequired;
+          } else if (data.mocSapNumber || data.mocNumber) {
+            mocReq.value = 'Yes';
+          }
+        }
+      } catch (e) {}
+      
+      // Handle ROCC support type display
+      if (data.supportNeeded) {
+        const roccTypeDisplay = document.getElementById('roccType');
+        if (roccTypeDisplay) roccTypeDisplay.value = data.supportNeeded;
+        const roccTypeValue = document.getElementById('roccTypeValue');
+        if (roccTypeValue) roccTypeValue.value = data.supportNeeded;
+      }
+
+      // Derive Action ID code from Action ID (edit mode)
+      const srcEl = document.getElementById('sourceCode');
+      const actionIdVal = (data && data.actionId) ? String(data.actionId).trim() : '';
+      if (srcEl && actionIdVal) {
+        const m = actionIdVal.match(/^[A-Z]{4}-([A-Z0-9]{2,10})\d{5}-\d{4}$/);
+        if (m && m[1]) srcEl.value = m[1];
+        // Do not allow changing the code when editing (Action ID is immutable)
+        srcEl.disabled = true;
+      }
+      
+      // Trigger dependent updates
+      updateZone();
+      updateSubcategoryOptions();
+      toggleMOCFields();
+      toggleROCCSupport();
+      updateProgress();
+      
+      // Update form title and button
+      document.querySelector('.form-header h1').textContent = 'Edit Issue';
+      document.getElementById('submitBtn').textContent = '✓ Update Entry';
+      
+      console.log('Form populated successfully');
+    }
+    
+    /**
+     * Populate all dropdown fields
+     */
+    function populateDropdowns(options) {
+      const opts = options || {};
+      fullEntryOptions = opts;
+      
+      // Plants
+      populateSelect('plant', opts.plants || []);
+
+      // Action ID code (Source Types)
+      populateSelect('sourceCode', opts.sourceCodes || []);
+
+      // Equipment Type (optional)
+      populateSelect('equipmentType', opts.equipmentTypes || []);
+      
+      // Categories
+      populateSelect('category', opts.categories || []);
+      
+      // Production Impact
+      populateSelect('productionImpact', opts.productionImpact || []);
+      
+      // Responsible
+      populateSelect('responsible', opts.responsible || []);
+
+      updateSubcategoryOptions();
+    }
+    
+    /**
+     * Populate a select element
+     */
+    function populateSelect(id, values = [], preservePlaceholder = true) {
+      const select = document.getElementById(id);
+      if (!select) return;
+      
+      const placeholder = preservePlaceholder ? select.querySelector('option[value=""]') : null;
+      select.innerHTML = '';
+      if (placeholder) {
+        select.appendChild(placeholder.cloneNode(true));
+      }
+      
+      values.forEach(val => {
+        const option = document.createElement('option');
+        // Handle both string values and objects with {code, name}
+        if (typeof val === 'object' && val.code) {
+          option.value = val.code;
+          option.textContent = val.code + ' - ' + val.name;
+        } else {
+          option.value = val;
+          option.textContent = val;
+        }
+        select.appendChild(option);
+      });
+    }
+
+    function updateSubcategoryOptions() {
+      const category = document.getElementById('category').value;
+      const subcategories = (fullEntryOptions.subCategories && fullEntryOptions.subCategories[category]) || [];
+      const subSelect = document.getElementById('subcategory');
+      if (!subSelect) return;
+      populateSelect('subcategory', subcategories);
+      subSelect.disabled = subcategories.length === 0;
+    }
+    
+    /**
+     * Set default values
+     */
+    function setDefaults() {
+      // Target date 7 days out
+      const target = new Date();
+      target.setDate(target.getDate() + 7);
+      document.getElementById('targetDate').value = target.toISOString().split('T')[0];
+
+      // Default Action ID code
+      const srcEl = document.getElementById('sourceCode');
+      const src = (fullEntryOptions && fullEntryOptions.defaultSource) ? fullEntryOptions.defaultSource : 'BW';
+      if (srcEl && src) srcEl.value = src;
+    }
+    
+    /**
+     * Setup event listeners
+     */
+    function setupEventListeners() {
+      // Form submission
+      document.getElementById('fullEntryForm').addEventListener('submit', handleSubmit);
+      
+      // Character counters
+      document.getElementById('issueDescription').addEventListener('input', function() {
+        updateCharCount('issueDescription', 'issueCharCount', 2000);
+        updateProgress();
+      });
+      
+      document.getElementById('immediateAction').addEventListener('input', function() {
+        updateCharCount('immediateAction', 'actionCharCount', 1000);
+        updateProgress();
+      });
+      
+      // Plant change - auto-populate zone
+      document.getElementById('plant').addEventListener('change', function() {
+        updateZone();
+        updateProgress();
+      });
+
+      // Category change - update subcategories
+      document.getElementById('category').addEventListener('change', function() {
+        updateSubcategoryOptions();
+        updateProgress();
+      });
+      
+      
+      // Track all required fields for progress
+      document.querySelectorAll('[required]').forEach(el => {
+        el.addEventListener('change', updateProgress);
+        el.addEventListener('input', updateProgress);
+      });
+    }
+    
+    // ============================================
+    // TAB NAVIGATION
+    // ============================================
+    
+    function switchTab(tabName) {
+      // Update tab buttons
+      document.querySelectorAll('.tab').forEach(tab => {
+        tab.classList.toggle('active', tab.dataset.tab === tabName);
+      });
+      
+      // Update tab content
+      document.querySelectorAll('.tab-content').forEach(content => {
+        content.classList.toggle('active', content.id === `tab-${tabName}`);
+      });
+    }
+    
+    // ============================================
+    // PROGRESS TRACKING
+    // ============================================
+    
+    function updateProgress() {
+      const required = document.querySelectorAll('[required]');
+      let filled = 0;
+      
+      required.forEach(el => {
+        if (el.value && el.value.trim() !== '') filled++;
+      });
+      
+      const percent = Math.round((filled / required.length) * 100);
+      document.getElementById('progressFill').style.width = percent + '%';
+    }
+    
+    // ============================================
+    // FIELD UPDATES
+    // ============================================
+    
+    function updateZone() {
+      const plant = document.getElementById('plant').value;
+      const zoneField = document.getElementById('zone');
+      
+      // Zone mapping - 20 plants (must match Config.gs)
+      const zoneMap = {
+        // East Zone (8 plants)
+        'Berkeley': 'East',
+        'Bozrah': 'East',
+        'Durham/Cree': 'East',
+        'Fairless Hills': 'East',
+        'Mebane': 'East',
+        'New Bern': 'East',
+        'Ridgeway': 'East',
+        'Waynesboro': 'East',
+        // Central Zone (6 plants)
+        'Chicago Heights': 'Central',
+        'Clarksville': 'Central',
+        'Cottage Grove': 'Central',
+        'Madison': 'Central',
+        'Minooka': 'Central',
+        'New Carlisle': 'Central',
+        // South Zone (3 plants)
+        'Jefferson': 'South',
+        'Oklahoma City': 'South',
+        'Orlando': 'South',
+        // West Zone (3 plants)
+        'Denver': 'West',
+        'McMinnville': 'West',
+        'Tucson': 'West'
+      };
+      
+      zoneField.value = zoneMap[plant] || '';
+    }
+    
+    function toggleMOCFields() {
+      const mocRequired = document.getElementById('mocRequired').value;
+      const showMOC = (mocRequired === 'Yes');
+
+      document.getElementById('mocNumberGroup').style.display = showMOC ? 'block' : 'none';
+      document.getElementById('mocStatusGroup').style.display = showMOC ? 'block' : 'none';
+      document.getElementById('mocFollowupGroup').style.display = showMOC ? 'block' : 'none';
+    }
+
+    // ============================================
+    // STATUS CHANGE HANDLER
+    // ============================================
+
+    function handleStatusChange() {
+      const status = document.getElementById('status').value;
+      if (status === 'Complete' || status === 'Closed') {
+        // Auto-fill completion date if not set
+        const completionDate = document.getElementById('completionDate');
+        if (completionDate && !completionDate.value) {
+          completionDate.value = new Date().toISOString().split('T')[0];
+        }
+        // Auto-fill % complete
+        const percentComplete = document.getElementById('percentComplete');
+        if (percentComplete) {
+          percentComplete.value = '100';
+        }
+        // Prefill Root Cause from Issue Description and actions if empty
+        const rootCause = document.getElementById('rootCause');
+        if (rootCause && !rootCause.value.trim()) {
+          const issueDesc = document.getElementById('issueDescription')?.value || '';
+          const immediateAction = document.getElementById('immediateAction')?.value || '';
+          const correctiveAction = document.getElementById('correctiveAction')?.value || '';
+          const recommendedAction = document.getElementById('recommendedAction')?.value || '';
+
+          let prefill = '';
+          if (issueDesc) prefill += 'Issue: ' + issueDesc.trim();
+          if (immediateAction) prefill += (prefill ? '\n\nImmediate Action: ' : 'Immediate Action: ') + immediateAction.trim();
+          if (correctiveAction) prefill += (prefill ? '\n\nCorrective Action: ' : 'Corrective Action: ') + correctiveAction.trim();
+          if (recommendedAction) prefill += (prefill ? '\n\nRecommended Action: ' : 'Recommended Action: ') + recommendedAction.trim();
+
+          if (prefill) {
+            rootCause.value = prefill;
+          }
+        }
+      }
+    }
+
+    // ============================================
+    // RESPONSIBLE PARTY FUNCTIONS
+    // ============================================
+
+    /**
+     * Handle responsible party change - auto-select ROCC Support when ROCC is selected
+     * @param {string} value - Selected responsible party value
+     */
+    function handleResponsibleChange(value) {
+      const isRocc = value && value.toLowerCase().indexOf('rocc') >= 0;
+
+      if (isRocc) {
+        // Auto-select ROCC Support = "Yes" when ROCC is the responsible party
+        const roccSupport = document.getElementById('roccSupport');
+        if (roccSupport) {
+          roccSupport.value = 'Yes';
+          // Trigger the ROCC Support change handler to show ROCC type modal/fields
+          handleRoccSupportChange('Yes', false);
+        }
+      }
+    }
+
+    // ============================================
+    // ROCC SUPPORT FUNCTIONS
+    // ============================================
+
+    function handleRoccSupportChange(value, openModal) {
+      const roccTypeGroup = document.getElementById('roccTypeGroup');
+      const roccNotesGroup = document.getElementById('roccNotesGroup');
+      
+      if (value === 'Yes') {
+        if (openModal) {
+          showRoccTypeModal();
+        }
+        roccTypeGroup.style.display = 'block';
+        roccNotesGroup.style.display = 'block';
+      } else {
+        // Hide and clear ROCC type fields
+        roccTypeGroup.style.display = 'none';
+        roccNotesGroup.style.display = 'none';
+        document.getElementById('roccType').value = '';
+        document.getElementById('roccTypeValue').value = '';
+        document.getElementById('roccNotes').value = '';
+      }
+    }
+    
+    function showRoccTypeModal() {
+      // Clear previous selections
+      document.querySelectorAll('input[name="roccTypeCheck"]').forEach(cb => {
+        cb.checked = false;
+      });
+      
+      // Restore any previously selected values
+      const currentValue = document.getElementById('roccTypeValue').value;
+      if (currentValue) {
+        const types = currentValue.split(', ');
+        document.querySelectorAll('input[name="roccTypeCheck"]').forEach(cb => {
+          if (types.includes(cb.value)) {
+            cb.checked = true;
+          }
+        });
+      }
+      
+      document.getElementById('roccTypeModal').classList.add('active');
+    }
+    
+    function cancelRoccType() {
+      document.getElementById('roccTypeModal').classList.remove('active');
+      
+      // If no type was selected previously, reset ROCC support to No
+      const currentValue = document.getElementById('roccTypeValue').value;
+      if (!currentValue) {
+        document.getElementById('roccSupport').value = '';
+        document.getElementById('roccTypeGroup').style.display = 'none';
+        document.getElementById('roccNotesGroup').style.display = 'none';
+      }
+    }
+    
+    function confirmRoccType() {
+      const selectedTypes = [];
+      document.querySelectorAll('input[name="roccTypeCheck"]:checked').forEach(cb => {
+        selectedTypes.push(cb.value);
+      });
+      
+      if (selectedTypes.length === 0) {
+        showStatus('Please select at least one ROCC support type', 'error');
+        return;
+      }
+      
+      const typeString = selectedTypes.join(', ');
+      document.getElementById('roccType').value = typeString;
+      document.getElementById('roccTypeValue').value = typeString;
+      document.getElementById('roccTypeModal').classList.remove('active');
+      
+      // Focus on notes field for additional details
+      document.getElementById('roccNotes').focus();
+    }
+    
+    // Legacy function for compatibility
+    function toggleROCCSupport() {
+      const roccSupport = document.getElementById('roccSupport').value;
+      handleRoccSupportChange(roccSupport, false);
+    }
+    
+    function updateCharCount(inputId, countId, maxLength) {
+      const input = document.getElementById(inputId);
+      const counter = document.getElementById(countId);
+      const length = input.value.length;
+      
+      counter.textContent = length;
+      
+      const parent = counter.parentElement;
+      parent.classList.remove('warning', 'danger');
+      if (length > maxLength * 0.9) parent.classList.add('danger');
+      else if (length > maxLength * 0.75) parent.classList.add('warning');
+    }
+    
+    // ============================================
+    // FORM SUBMISSION
+    // ============================================
+    
+    function handleSubmit(e) {
+      e.preventDefault();
+      console.log('=== handleSubmit called ===');
+      console.log('EDIT_MODE:', EDIT_MODE, 'EDIT_ACTION_ID:', EDIT_ACTION_ID);
+      
+      if (!validateForm()) {
+        console.log('Validation failed');
+        showStatus('error', 'Please complete all required fields.');
+        return;
+      }
+      console.log('Validation passed');
+      
+      let formData;
+      try {
+        formData = collectFormData();
+        console.log('Form data collected, keys:', Object.keys(formData).join(', '));
+      } catch (err) {
+        console.error('Error collecting form data:', err);
+        showStatus('error', 'Error collecting form data: ' + err.message);
+        return;
+      }
+      
+      // Add edit mode flag
+      formData.isEdit = EDIT_MODE;
+      formData.editActionId = EDIT_ACTION_ID;
+      console.log('Edit flags added: isEdit=' + formData.isEdit + ', editActionId=' + formData.editActionId);
+      
+      const submitBtn = document.getElementById('submitBtn');
+      submitBtn.disabled = true;
+      submitBtn.innerHTML = '<span class="spinner"></span> ' + (EDIT_MODE ? 'Updating...' : 'Saving...');
+      showStatus('loading', EDIT_MODE ? 'Updating entry...' : 'Saving entry...');
+      
+      console.log('Calling processFullEntry...');
+      google.script.run
+        .withSuccessHandler(function(result) {
+          console.log('Success response:', JSON.stringify(result));
+          handleSuccess(result);
+        })
+        .withFailureHandler(function(error) {
+          console.error('Error response:', error);
+          handleError(error);
+        })
+        .processFullEntry(formData);
+    }
+    
+    function collectFormData() {
+      const form = document.getElementById('fullEntryForm');
+      const formData = {};
+      
+      // Collect all form fields
+      const inputs = form.querySelectorAll('input, select, textarea');
+      inputs.forEach(input => {
+        if (input.type === 'checkbox') {
+          if (!formData[input.name]) formData[input.name] = [];
+          if (input.checked) formData[input.name].push(input.value);
+        } else {
+          formData[input.name] = input.value;
+        }
+      });
+      
+      return formData;
+    }
+    
+    function validateForm() {
+      let valid = true;
+      
+      document.querySelectorAll('[required]').forEach(el => {
+        const group = el.closest('.form-group');
+        if (!el.value || el.value.trim() === '') {
+          group.classList.add('has-error');
+          valid = false;
+        } else {
+          group.classList.remove('has-error');
+        }
+      });
+      
+      return valid;
+    }
+    
+    function handleSuccess(result) {
+      const submitBtn = document.getElementById('submitBtn');
+      submitBtn.disabled = false;
+      submitBtn.innerHTML = EDIT_MODE ? '✓ Update Entry' : '✓ Save Entry';
+      
+      if (result.success) {
+        // If completing, open RCA popup (script edits do not fire onEdit triggers)
+        if (result.showRca && result.sheetName && result.row) {
+          showStatus('success', 'Entry saved. Opening RCA...');
+          google.script.run
+            .withSuccessHandler(function() {
+              // Close this form after the RCA dialog opens
+              setTimeout(() => google.script.host.close(), 200);
+            })
+            .withFailureHandler(function(err) {
+              showStatus('error', 'Saved, but failed to open RCA: ' + (err && err.message ? err.message : err));
+              setTimeout(() => google.script.host.close(), 2000);
+            })
+            .showSimpleRcaPopup(result.actionId, result.sheetName, result.row);
+          return;
+        }
+        
+        showStatus('success', `Entry saved! Action ID: ${result.actionId}`);
+        setTimeout(() => google.script.host.close(), 2000);
+      } else {
+        showStatus('error', result.error || 'Unknown error');
+      }
+    }
+    
+    function handleError(error) {
+      const submitBtn = document.getElementById('submitBtn');
+      submitBtn.disabled = false;
+      submitBtn.innerHTML = EDIT_MODE ? '✓ Update Entry' : '✓ Save Entry';
+      showStatus('error', error.message || 'Failed to save');
+    }
+    
+    function handleOptionsError(error) {
+      showStatus('error', 'Failed to load form options');
+    }
+    
+    // ============================================
+    // UTILITIES
+    // ============================================
+    
+    function showStatus(type, message) {
+      const status = document.getElementById('statusMessage');
+      if (!status) {
+        console.error('Status element not found');
+        return;
+      }
+      status.className = 'show ' + type;
+      const textEl = status.querySelector('.status-text');
+      if (textEl) textEl.textContent = message;
+      
+      const icon = status.querySelector('.status-icon');
+      if (icon) {
+        icon.innerHTML = type === 'loading' ? '<span class="spinner"></span>' : 
+                         type === 'success' ? '✓' : '✕';
+      }
+    }
+    
+    function resetForm() {
+      document.getElementById('fullEntryForm').reset();
+      document.querySelectorAll('.form-group').forEach(g => g.classList.remove('has-error'));
+      const statusEl = document.getElementById('statusMessage');
+      if (statusEl) statusEl.classList.remove('show');
+      setDefaults();
+      updateProgress();
+    }
+    
+    function saveDraft() {
+      const formData = collectFormData();
+      localStorage.setItem('asuTrackerDraft', JSON.stringify(formData));
+      showStatus('success', 'Draft saved locally');
+    }
+  </script>
+</body>
+</html>

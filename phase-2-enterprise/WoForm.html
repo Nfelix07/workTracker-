@@ -1,0 +1,1115 @@
+<!DOCTYPE html>
+<html>
+<head>
+  <base target="_top">
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Work Order Tracker - ASU</title>
+  <style>
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+    
+    body {
+      font-family: 'Segoe UI', -apple-system, BlinkMacSystemFont, Arial, sans-serif;
+      background: #f5f7fa;
+      color: #2c3e50;
+      line-height: 1.6;
+    }
+    
+    .container {
+      display: flex;
+      height: 100vh;
+      overflow: hidden;
+    }
+    
+    /* Left Panel - WO List */
+    .left-panel {
+      width: 420px;
+      background: white;
+      border-right: 1px solid #e0e0e0;
+      display: flex;
+      flex-direction: column;
+    }
+    
+    .panel-header {
+      background: linear-gradient(135deg, #2980b9 0%, #3498db 100%);
+      color: white;
+      padding: 20px;
+    }
+    
+    .panel-header h2 {
+      font-size: 18px;
+      font-weight: 600;
+      margin-bottom: 5px;
+    }
+    
+    .panel-header p {
+      font-size: 12px;
+      opacity: 0.9;
+    }
+    
+    .filters {
+      padding: 15px;
+      background: #f8f9fa;
+      border-bottom: 1px solid #e0e0e0;
+    }
+    
+    .filter-row {
+      display: flex;
+      gap: 10px;
+      margin-bottom: 10px;
+    }
+    
+    .filter-row:last-child {
+      margin-bottom: 0;
+    }
+    
+    .filters select,
+    .filters input {
+      flex: 1;
+      padding: 8px;
+      border: 1px solid #ddd;
+      border-radius: 4px;
+      font-size: 13px;
+    }
+    
+    .wo-list {
+      flex: 1;
+      overflow-y: auto;
+      padding: 10px;
+    }
+    
+    .wo-item {
+      background: white;
+      border: 1px solid #e0e0e0;
+      border-radius: 8px;
+      padding: 12px;
+      margin-bottom: 10px;
+      cursor: pointer;
+      transition: all 0.2s;
+    }
+    
+    .wo-item:hover {
+      border-color: #2980b9;
+      box-shadow: 0 2px 8px rgba(41, 128, 185, 0.15);
+    }
+    
+    .wo-item.selected {
+      border-color: #2980b9;
+      background: #ebf5fb;
+    }
+    
+    .wo-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: flex-start;
+      margin-bottom: 6px;
+    }
+    
+    .wo-number {
+      font-weight: 600;
+      color: #2980b9;
+      font-size: 14px;
+    }
+    
+    .wo-priority {
+      padding: 2px 8px;
+      border-radius: 10px;
+      font-size: 10px;
+      font-weight: 600;
+    }
+    
+    .priority-low { background: #e8f5e9; color: #388e3c; }
+    .priority-medium { background: #fff3e0; color: #f57c00; }
+    .priority-high { background: #ffebee; color: #c62828; }
+    .priority-critical { background: #c62828; color: white; }
+    
+    .wo-description {
+      font-size: 13px;
+      color: #2c3e50;
+      margin-bottom: 6px;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+    
+    .wo-meta {
+      display: flex;
+      justify-content: space-between;
+      font-size: 11px;
+      color: #7f8c8d;
+    }
+    
+    .wo-status {
+      padding: 2px 8px;
+      border-radius: 10px;
+      font-size: 10px;
+      font-weight: 600;
+    }
+    
+    .status-open { background: #e3f2fd; color: #1976d2; }
+    .status-planned { background: #fff3e0; color: #f57c00; }
+    .status-inprogress { background: #e8f5e9; color: #388e3c; }
+    .status-onhold { background: #fce4ec; color: #c2185b; }
+    .status-complete { background: #ede7f6; color: #7b1fa2; }
+    .status-closed { background: #f5f5f5; color: #757575; }
+    
+    .empty-state {
+      text-align: center;
+      padding: 40px 20px;
+      color: #95a5a6;
+    }
+    
+    .empty-icon { font-size: 48px; margin-bottom: 10px; }
+    
+    /* Right Panel - Form */
+    .right-panel {
+      flex: 1;
+      display: flex;
+      flex-direction: column;
+      background: #f8f9fa;
+      overflow: hidden;
+    }
+    
+    .form-header {
+      background: white;
+      padding: 15px 25px;
+      border-bottom: 1px solid #e0e0e0;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+    
+    .form-header h3 {
+      font-size: 16px;
+      color: #2c3e50;
+    }
+    
+    .wo-badge {
+      background: #2980b9;
+      color: white;
+      padding: 4px 12px;
+      border-radius: 15px;
+      font-size: 13px;
+    }
+    
+    .form-body {
+      flex: 1;
+      padding: 25px;
+      overflow-y: auto;
+    }
+    
+    .form-section {
+      background: white;
+      border-radius: 8px;
+      padding: 20px;
+      margin-bottom: 20px;
+      box-shadow: 0 1px 3px rgba(0,0,0,0.08);
+    }
+    
+    .section-title {
+      font-size: 14px;
+      font-weight: 600;
+      color: #2980b9;
+      margin-bottom: 15px;
+      padding-bottom: 8px;
+      border-bottom: 1px solid #eee;
+    }
+    
+    .form-row {
+      display: flex;
+      gap: 15px;
+      margin-bottom: 12px;
+    }
+    
+    .form-group {
+      flex: 1;
+    }
+    
+    .form-group.full-width {
+      flex: 100%;
+    }
+    
+    .form-group label {
+      display: block;
+      font-weight: 600;
+      margin-bottom: 5px;
+      font-size: 13px;
+      color: #2c3e50;
+    }
+    
+    .required { color: #e74c3c; }
+    
+    .form-group input,
+    .form-group select,
+    .form-group textarea {
+      width: 100%;
+      padding: 10px 12px;
+      border: 1px solid #ddd;
+      border-radius: 6px;
+      font-size: 14px;
+    }
+    
+    .form-group input:focus,
+    .form-group select:focus,
+    .form-group textarea:focus {
+      border-color: #2980b9;
+      outline: none;
+      box-shadow: 0 0 0 3px rgba(41, 128, 185, 0.15);
+    }
+    
+    .form-group textarea {
+      resize: vertical;
+      min-height: 80px;
+    }
+    
+    .hint-text {
+      font-size: 11px;
+      color: #7f8c8d;
+      margin-top: 3px;
+    }
+    
+    /* Checklist */
+    .checklist {
+      padding: 10px 0;
+    }
+    
+    .checklist-item {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      padding: 8px 0;
+      border-bottom: 1px solid #f0f0f0;
+    }
+    
+    .checklist-item:last-child {
+      border-bottom: none;
+    }
+    
+    .checklist-item input[type="checkbox"] {
+      width: 18px;
+      height: 18px;
+    }
+    
+    .checklist-item label {
+      flex: 1;
+      font-size: 13px;
+      margin: 0;
+    }
+    
+    /* Buttons */
+    .btn {
+      padding: 10px 20px;
+      border: none;
+      border-radius: 6px;
+      font-size: 14px;
+      font-weight: 600;
+      cursor: pointer;
+      transition: all 0.2s;
+    }
+    
+    .btn-primary {
+      background: linear-gradient(135deg, #2980b9 0%, #3498db 100%);
+      color: white;
+    }
+    
+    .btn-primary:hover {
+      opacity: 0.9;
+    }
+    
+    .btn-secondary {
+      background: #f1f1f1;
+      color: #333;
+    }
+    
+    .btn-secondary:hover {
+      background: #e0e0e0;
+    }
+    
+    .btn-outline {
+      background: white;
+      border: 2px solid #2980b9;
+      color: #2980b9;
+    }
+    
+    .btn-outline:hover {
+      background: #2980b9;
+      color: white;
+    }
+    
+    .btn:disabled {
+      opacity: 0.6;
+      cursor: not-allowed;
+    }
+    
+    .form-footer {
+      background: white;
+      padding: 15px 25px;
+      border-top: 1px solid #e0e0e0;
+      display: flex;
+      justify-content: space-between;
+    }
+    
+    .footer-buttons {
+      display: flex;
+      gap: 10px;
+    }
+    
+    /* Messages */
+    .message {
+      padding: 12px 16px;
+      border-radius: 6px;
+      margin-bottom: 15px;
+      font-size: 14px;
+    }
+    
+    .message.success {
+      background: #d4edda;
+      color: #155724;
+      border: 1px solid #c3e6cb;
+    }
+    
+    .message.error {
+      background: #f8d7da;
+      color: #721c24;
+      border: 1px solid #f5c6cb;
+    }
+    
+    .error { border-color: #e74c3c !important; }
+    
+    /* Linked Actions */
+    .linked-actions {
+      margin-top: 10px;
+    }
+    
+    .linked-action-chip {
+      display: inline-block;
+      background: #ebf5fb;
+      color: #2980b9;
+      padding: 4px 10px;
+      border-radius: 15px;
+      font-size: 12px;
+      margin: 3px;
+    }
+    
+    .add-link-btn {
+      display: inline-block;
+      background: #f0f0f0;
+      color: #666;
+      padding: 4px 10px;
+      border-radius: 15px;
+      font-size: 12px;
+      margin: 3px;
+      cursor: pointer;
+      border: 1px dashed #ccc;
+    }
+    
+    .add-link-btn:hover {
+      background: #e0e0e0;
+    }
+    
+    .spinner {
+      display: inline-block;
+      width: 14px;
+      height: 14px;
+      border: 2px solid #fff;
+      border-radius: 50%;
+      border-top-color: transparent;
+      animation: spin 0.8s linear infinite;
+      margin-right: 8px;
+    }
+    
+    @keyframes spin {
+      to { transform: rotate(360deg); }
+    }
+    
+    /* Stats bar */
+    .stats-bar {
+      display: flex;
+      gap: 15px;
+      padding: 10px 15px;
+      background: #ebf5fb;
+      border-bottom: 1px solid #e0e0e0;
+      font-size: 12px;
+    }
+    
+    .stat-item {
+      display: flex;
+      align-items: center;
+      gap: 5px;
+    }
+    
+    .stat-value {
+      font-weight: 600;
+      color: #2980b9;
+    }
+    
+    @media (max-width: 900px) {
+      .container { flex-direction: column; }
+      .left-panel { width: 100%; max-height: 40vh; }
+    }
+  </style>
+</head>
+<body>
+  <!-- Server-injected bootstrap config to avoid an extra google.script.run call -->
+  <textarea id="bootstrapConfigJson" style="display:none;"><?!= (typeof bootstrapConfig !== 'undefined' && bootstrapConfig) ? JSON.stringify(bootstrapConfig) : 'null' ?></textarea>
+  <div class="container">
+    <!-- Left Panel - WO List -->
+    <div class="left-panel">
+      <div class="panel-header">
+        <h2>🔧 Work Order Tracker</h2>
+        <p>SAP Work Order Management</p>
+      </div>
+      
+      <div class="stats-bar">
+        <div class="stat-item">
+          <span>Open:</span>
+          <span class="stat-value" id="statOpen">0</span>
+        </div>
+        <div class="stat-item">
+          <span>In Progress:</span>
+          <span class="stat-value" id="statInProgress">0</span>
+        </div>
+        <div class="stat-item">
+          <span>Complete:</span>
+          <span class="stat-value" id="statComplete">0</span>
+        </div>
+      </div>
+      
+      <div class="filters">
+        <div class="filter-row">
+          <select id="filterPlant">
+            <option value="">All Plants</option>
+          </select>
+          <select id="filterStatus">
+            <option value="">All Status</option>
+            <option value="Open">Open</option>
+            <option value="Planned">Planned</option>
+            <option value="In Progress">In Progress</option>
+            <option value="On Hold">On Hold</option>
+            <option value="Complete">Complete</option>
+            <option value="Closed">Closed</option>
+          </select>
+        </div>
+        <div class="filter-row">
+          <select id="filterPriority">
+            <option value="">All Priorities</option>
+            <option value="Low">Low</option>
+            <option value="Medium">Medium</option>
+            <option value="High">High</option>
+            <option value="Critical">Critical</option>
+          </select>
+          <select id="filterType">
+            <option value="">All Types</option>
+            <option value="PM">PM - Preventive</option>
+            <option value="CM">CM - Corrective</option>
+            <option value="EM">EM - Emergency</option>
+            <option value="PD">PD - Predictive</option>
+            <option value="MOD">MOD - Modification</option>
+          </select>
+        </div>
+      </div>
+      
+      <div class="wo-list" id="woList">
+        <div class="empty-state">
+          <div class="empty-icon">🔧</div>
+          <div>No work orders found.<br>Click "New WO" to add one.</div>
+        </div>
+      </div>
+      
+      <div style="padding: 15px; border-top: 1px solid #e0e0e0;">
+        <button class="btn btn-primary" onclick="newWo()" style="width: 100%;">
+          + New Work Order
+        </button>
+      </div>
+    </div>
+    
+    <!-- Right Panel - Form -->
+    <div class="right-panel">
+      <div class="form-header">
+        <h3 id="formTitle">➕ New Work Order</h3>
+        <div id="woBadge" style="display: none;">
+          <span class="wo-badge"></span>
+        </div>
+      </div>
+      
+      <div class="form-body">
+        <div id="messageArea"></div>
+        
+        <!-- Basic Information -->
+        <div class="form-section">
+          <div class="section-title">📋 Basic Information</div>
+          
+          <div class="form-row">
+            <div class="form-group">
+              <label>Work Order # <span class="required">*</span></label>
+              <input type="text" id="woNumber" placeholder="SAP WO Number">
+              <span class="hint-text">SAP work order number</span>
+            </div>
+            <div class="form-group">
+              <label>Plant <span class="required">*</span></label>
+              <select id="plant" required>
+                <option value="">Select Plant...</option>
+              </select>
+            </div>
+          </div>
+          
+          <div class="form-row">
+            <div class="form-group">
+              <label>WO Type <span class="required">*</span></label>
+              <select id="woType" required>
+                <option value="CM">CM - Corrective Maintenance</option>
+                <option value="PM">PM - Preventive Maintenance</option>
+                <option value="EM">EM - Emergency</option>
+                <option value="PD">PD - Predictive</option>
+                <option value="MOD">MOD - Modification</option>
+                <option value="INS">INS - Inspection</option>
+                <option value="CAL">CAL - Calibration</option>
+              </select>
+            </div>
+            <div class="form-group">
+              <label>Priority <span class="required">*</span></label>
+              <select id="priority" required>
+                <option value="Low">Low</option>
+                <option value="Medium" selected>Medium</option>
+                <option value="High">High</option>
+                <option value="Critical">Critical</option>
+              </select>
+            </div>
+          </div>
+          
+          <div class="form-row">
+            <div class="form-group full-width">
+              <label>Description <span class="required">*</span></label>
+              <textarea id="description" rows="2" placeholder="Work order description..." required></textarea>
+            </div>
+          </div>
+          
+          <div class="form-row">
+            <div class="form-group">
+              <label>Equipment / Functional Location</label>
+              <input type="text" id="equipment" placeholder="e.g., N2-COMP-01">
+            </div>
+            <div class="form-group">
+              <label>System</label>
+              <select id="system">
+                <option value="">Select System...</option>
+                <option value="Compression">Compression</option>
+                <option value="Distillation">Distillation</option>
+                <option value="Heat Exchange">Heat Exchange</option>
+                <option value="Instrumentation">Instrumentation</option>
+                <option value="Electrical">Electrical</option>
+                <option value="Controls">Controls</option>
+                <option value="Utilities">Utilities</option>
+                <option value="Safety Systems">Safety Systems</option>
+                <option value="Storage">Storage</option>
+                <option value="Other">Other</option>
+              </select>
+            </div>
+          </div>
+        </div>
+        
+        <!-- Planning -->
+        <div class="form-section">
+          <div class="section-title">📅 Planning & Scheduling</div>
+          
+          <div class="form-row">
+            <div class="form-group">
+              <label>Status</label>
+              <select id="status">
+                <option value="Open">Open</option>
+                <option value="Planned">Planned</option>
+                <option value="In Progress">In Progress</option>
+                <option value="On Hold">On Hold</option>
+                <option value="Complete">Complete</option>
+                <option value="Closed">Closed</option>
+              </select>
+            </div>
+            <div class="form-group">
+              <label>Assigned To</label>
+              <input type="text" id="assignedTo" placeholder="Technician / Contractor">
+            </div>
+          </div>
+          
+          <div class="form-row">
+            <div class="form-group">
+              <label>Created Date</label>
+              <input type="date" id="createdDate">
+            </div>
+            <div class="form-group">
+              <label>Required By</label>
+              <input type="date" id="requiredDate">
+            </div>
+          </div>
+          
+          <div class="form-row">
+            <div class="form-group">
+              <label>Scheduled Start</label>
+              <input type="date" id="scheduledStart">
+            </div>
+            <div class="form-group">
+              <label>Scheduled End</label>
+              <input type="date" id="scheduledEnd">
+            </div>
+          </div>
+          
+          <div class="form-row">
+            <div class="form-group">
+              <label>Actual Start</label>
+              <input type="date" id="actualStart">
+            </div>
+            <div class="form-group">
+              <label>Actual End</label>
+              <input type="date" id="actualEnd">
+            </div>
+          </div>
+        </div>
+        
+        <!-- Resources -->
+        <div class="form-section">
+          <div class="section-title">👷 Resources & Costs</div>
+          
+          <div class="form-row">
+            <div class="form-group">
+              <label>Estimated Hours</label>
+              <input type="number" id="estHours" placeholder="0" min="0" step="0.5">
+            </div>
+            <div class="form-group">
+              <label>Actual Hours</label>
+              <input type="number" id="actHours" placeholder="0" min="0" step="0.5">
+            </div>
+          </div>
+          
+          <div class="form-row">
+            <div class="form-group">
+              <label>Estimated Cost ($)</label>
+              <input type="number" id="estCost" placeholder="0" min="0" step="0.01">
+            </div>
+            <div class="form-group">
+              <label>Actual Cost ($)</label>
+              <input type="number" id="actCost" placeholder="0" min="0" step="0.01">
+            </div>
+          </div>
+          
+          <div class="form-row">
+            <div class="form-group full-width">
+              <label>Parts Required</label>
+              <textarea id="partsRequired" rows="2" placeholder="List any parts needed..."></textarea>
+            </div>
+          </div>
+        </div>
+        
+        <!-- Requirements Checklist -->
+        <div class="form-section">
+          <div class="section-title">✅ Requirements</div>
+          
+          <div class="checklist">
+            <div class="checklist-item">
+              <input type="checkbox" id="reqLoto">
+              <label for="reqLoto">LOTO Required</label>
+            </div>
+            <div class="checklist-item">
+              <input type="checkbox" id="reqConfinedSpace">
+              <label for="reqConfinedSpace">Confined Space Entry</label>
+            </div>
+            <div class="checklist-item">
+              <input type="checkbox" id="reqHotWork">
+              <label for="reqHotWork">Hot Work Permit</label>
+            </div>
+            <div class="checklist-item">
+              <input type="checkbox" id="reqElevated">
+              <label for="reqElevated">Elevated Work</label>
+            </div>
+            <div class="checklist-item">
+              <input type="checkbox" id="reqOutage">
+              <label for="reqOutage">Requires Outage</label>
+            </div>
+            <div class="checklist-item">
+              <input type="checkbox" id="reqContractor">
+              <label for="reqContractor">Contractor Required</label>
+            </div>
+          </div>
+        </div>
+        
+        <!-- Linked Actions -->
+        <div class="form-section">
+          <div class="section-title">🔗 Linked Items</div>
+          
+          <div class="form-row">
+            <div class="form-group">
+              <label>Linked Action IDs</label>
+              <div class="linked-actions" id="linkedActions">
+                <span class="add-link-btn" onclick="addLinkedAction()">+ Link Action</span>
+              </div>
+            </div>
+            <div class="form-group">
+              <label>Related MOC</label>
+              <input type="text" id="relatedMoc" placeholder="MOC-2025-####">
+            </div>
+          </div>
+        </div>
+        
+        <!-- Notes -->
+        <div class="form-section">
+          <div class="section-title">📝 Notes & Completion</div>
+          
+          <div class="form-row">
+            <div class="form-group full-width">
+              <label>Work Performed</label>
+              <textarea id="workPerformed" rows="3" placeholder="Description of work completed..."></textarea>
+            </div>
+          </div>
+          
+          <div class="form-row">
+            <div class="form-group full-width">
+              <label>Notes</label>
+              <textarea id="notes" rows="2" placeholder="Additional notes..."></textarea>
+            </div>
+          </div>
+        </div>
+      </div>
+      
+      <div class="form-footer">
+        <button type="button" class="btn btn-secondary" onclick="clearForm()">Clear</button>
+        <div class="footer-buttons">
+          <button type="button" class="btn btn-secondary" onclick="google.script.host.close()">Cancel</button>
+          <button type="button" class="btn btn-primary" id="submitBtn" onclick="saveWo()">
+            Save Work Order
+          </button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    let config = null;
+    let workOrders = [];
+    let selectedWoNumber = null;
+    let linkedActionIds = [];
+    
+    document.addEventListener('DOMContentLoaded', initializeForm);
+    
+    function initializeForm() {
+      // Prefer server-injected bootstrap config (faster + fewer RPCs).
+      try {
+        const bootstrap = (function() {
+          try {
+            const el = document.getElementById('bootstrapConfigJson');
+            const raw = String((el && (el.value !== undefined ? el.value : el.textContent)) || '').trim();
+            if (!raw || raw === 'null') return null;
+            const parsed = JSON.parse(raw);
+            return parsed && typeof parsed === 'object' ? parsed : null;
+          } catch (e) {
+            return null;
+          }
+        })();
+        if (bootstrap) {
+          config = bootstrap;
+          populateDropdowns();
+          setDefaultDates();
+          loadWorkOrders();
+          return;
+        }
+      } catch (e) {}
+
+      google.script.run
+        .withSuccessHandler(function(data) {
+          config = data;
+          populateDropdowns();
+          setDefaultDates();
+          loadWorkOrders();
+        })
+        .withFailureHandler(function(error) {
+          showMessage('Error loading: ' + error.message, 'error');
+        })
+        .getWoFormConfig();
+    }
+    
+    function populateDropdowns() {
+      const plantSelect = document.getElementById('plant');
+      const filterPlant = document.getElementById('filterPlant');
+      
+      config.plants.forEach(function(p) {
+        plantSelect.add(new Option(p, p));
+        filterPlant.add(new Option(p, p));
+      });
+      
+      if (config.pilotPlant) plantSelect.value = config.pilotPlant;
+      
+      // Add filter listeners
+      document.getElementById('filterPlant').addEventListener('change', filterWos);
+      document.getElementById('filterStatus').addEventListener('change', filterWos);
+      document.getElementById('filterPriority').addEventListener('change', filterWos);
+      document.getElementById('filterType').addEventListener('change', filterWos);
+    }
+    
+    function setDefaultDates() {
+      const today = new Date().toISOString().split('T')[0];
+      document.getElementById('createdDate').value = today;
+      
+      const required = new Date();
+      required.setDate(required.getDate() + 14);
+      document.getElementById('requiredDate').value = required.toISOString().split('T')[0];
+    }
+    
+    function loadWorkOrders() {
+      google.script.run
+        .withSuccessHandler(function(data) {
+          workOrders = data || [];
+          renderWoList();
+          updateStats();
+        })
+        .withFailureHandler(function(error) {
+          console.error('Error loading WOs:', error);
+        })
+        .getAllWorkOrders();
+    }
+    
+    function updateStats() {
+      const open = workOrders.filter(w => w.status === 'Open' || w.status === 'Planned').length;
+      const inProgress = workOrders.filter(w => w.status === 'In Progress').length;
+      const complete = workOrders.filter(w => w.status === 'Complete' || w.status === 'Closed').length;
+      
+      document.getElementById('statOpen').textContent = open;
+      document.getElementById('statInProgress').textContent = inProgress;
+      document.getElementById('statComplete').textContent = complete;
+    }
+    
+    function renderWoList() {
+      const list = document.getElementById('woList');
+      const filterPlant = document.getElementById('filterPlant').value;
+      const filterStatus = document.getElementById('filterStatus').value;
+      const filterPriority = document.getElementById('filterPriority').value;
+      const filterType = document.getElementById('filterType').value;
+      
+      let filtered = workOrders.filter(function(wo) {
+        if (filterPlant && wo.plant !== filterPlant) return false;
+        if (filterStatus && wo.status !== filterStatus) return false;
+        if (filterPriority && wo.priority !== filterPriority) return false;
+        if (filterType && wo.woType !== filterType) return false;
+        return true;
+      });
+      
+      if (filtered.length === 0) {
+        list.innerHTML = '<div class="empty-state"><div class="empty-icon">🔧</div><div>No work orders found</div></div>';
+        return;
+      }
+      
+      list.innerHTML = filtered.map(function(wo) {
+        const statusClass = 'status-' + wo.status.toLowerCase().replace(/\s+/g, '');
+        const priorityClass = 'priority-' + wo.priority.toLowerCase();
+        return '<div class="wo-item' + (selectedWoNumber === wo.woNumber ? ' selected' : '') + '" onclick="selectWo(\'' + wo.woNumber + '\')">' +
+          '<div class="wo-header">' +
+            '<span class="wo-number">' + wo.woNumber + '</span>' +
+            '<span class="wo-priority ' + priorityClass + '">' + wo.priority + '</span>' +
+          '</div>' +
+          '<div class="wo-description">' + (wo.description || 'No description') + '</div>' +
+          '<div class="wo-meta">' +
+            '<span>' + wo.plant + ' • ' + wo.woType + '</span>' +
+            '<span class="wo-status ' + statusClass + '">' + wo.status + '</span>' +
+          '</div>' +
+        '</div>';
+      }).join('');
+    }
+    
+    function filterWos() {
+      renderWoList();
+    }
+    
+    function selectWo(woNumber) {
+      selectedWoNumber = woNumber;
+      const wo = workOrders.find(w => w.woNumber === woNumber);
+      if (wo) {
+        populateForm(wo);
+        document.getElementById('formTitle').textContent = '✏️ Edit Work Order';
+        const badge = document.getElementById('woBadge');
+        badge.style.display = 'block';
+        badge.querySelector('span').textContent = woNumber;
+      }
+      renderWoList();
+    }
+    
+    function populateForm(wo) {
+      document.getElementById('woNumber').value = wo.woNumber || '';
+      document.getElementById('plant').value = wo.plant || '';
+      document.getElementById('woType').value = wo.woType || 'CM';
+      document.getElementById('priority').value = wo.priority || 'Medium';
+      document.getElementById('description').value = wo.description || '';
+      document.getElementById('equipment').value = wo.equipment || '';
+      document.getElementById('system').value = wo.system || '';
+      document.getElementById('status').value = wo.status || 'Open';
+      document.getElementById('assignedTo').value = wo.assignedTo || '';
+      document.getElementById('createdDate').value = wo.createdDate || '';
+      document.getElementById('requiredDate').value = wo.requiredDate || '';
+      document.getElementById('scheduledStart').value = wo.scheduledStart || '';
+      document.getElementById('scheduledEnd').value = wo.scheduledEnd || '';
+      document.getElementById('actualStart').value = wo.actualStart || '';
+      document.getElementById('actualEnd').value = wo.actualEnd || '';
+      document.getElementById('estHours').value = wo.estHours || '';
+      document.getElementById('actHours').value = wo.actHours || '';
+      document.getElementById('estCost').value = wo.estCost || '';
+      document.getElementById('actCost').value = wo.actCost || '';
+      document.getElementById('partsRequired').value = wo.partsRequired || '';
+      document.getElementById('reqLoto').checked = wo.reqLoto || false;
+      document.getElementById('reqConfinedSpace').checked = wo.reqConfinedSpace || false;
+      document.getElementById('reqHotWork').checked = wo.reqHotWork || false;
+      document.getElementById('reqElevated').checked = wo.reqElevated || false;
+      document.getElementById('reqOutage').checked = wo.reqOutage || false;
+      document.getElementById('reqContractor').checked = wo.reqContractor || false;
+      document.getElementById('relatedMoc').value = wo.relatedMoc || '';
+      document.getElementById('workPerformed').value = wo.workPerformed || '';
+      document.getElementById('notes').value = wo.notes || '';
+      
+      linkedActionIds = wo.linkedActions || [];
+      renderLinkedActions();
+    }
+    
+    function newWo() {
+      selectedWoNumber = null;
+      clearForm();
+      document.getElementById('formTitle').textContent = '➕ New Work Order';
+      document.getElementById('woBadge').style.display = 'none';
+      renderWoList();
+    }
+    
+    function addLinkedAction() {
+      const actionId = prompt('Enter Action ID to link (e.g., E-BOZR-25-0001):');
+      if (actionId && actionId.trim()) {
+        linkedActionIds.push(actionId.trim());
+        renderLinkedActions();
+      }
+    }
+    
+    function removeLinkedAction(index) {
+      linkedActionIds.splice(index, 1);
+      renderLinkedActions();
+    }
+    
+    function renderLinkedActions() {
+      const container = document.getElementById('linkedActions');
+      let html = linkedActionIds.map(function(id, idx) {
+        return '<span class="linked-action-chip">' + id + 
+          ' <span onclick="removeLinkedAction(' + idx + ')" style="cursor:pointer;">&times;</span></span>';
+      }).join('');
+      html += '<span class="add-link-btn" onclick="addLinkedAction()">+ Link Action</span>';
+      container.innerHTML = html;
+    }
+    
+    function saveWo() {
+      const btn = document.getElementById('submitBtn');
+      if (!validateForm()) return;
+      
+      const formData = {
+        woNumber: document.getElementById('woNumber').value,
+        plant: document.getElementById('plant').value,
+        woType: document.getElementById('woType').value,
+        priority: document.getElementById('priority').value,
+        description: document.getElementById('description').value,
+        equipment: document.getElementById('equipment').value,
+        system: document.getElementById('system').value,
+        status: document.getElementById('status').value,
+        assignedTo: document.getElementById('assignedTo').value,
+        createdDate: document.getElementById('createdDate').value,
+        requiredDate: document.getElementById('requiredDate').value,
+        scheduledStart: document.getElementById('scheduledStart').value,
+        scheduledEnd: document.getElementById('scheduledEnd').value,
+        actualStart: document.getElementById('actualStart').value,
+        actualEnd: document.getElementById('actualEnd').value,
+        estHours: document.getElementById('estHours').value,
+        actHours: document.getElementById('actHours').value,
+        estCost: document.getElementById('estCost').value,
+        actCost: document.getElementById('actCost').value,
+        partsRequired: document.getElementById('partsRequired').value,
+        reqLoto: document.getElementById('reqLoto').checked,
+        reqConfinedSpace: document.getElementById('reqConfinedSpace').checked,
+        reqHotWork: document.getElementById('reqHotWork').checked,
+        reqElevated: document.getElementById('reqElevated').checked,
+        reqOutage: document.getElementById('reqOutage').checked,
+        reqContractor: document.getElementById('reqContractor').checked,
+        linkedActions: linkedActionIds,
+        relatedMoc: document.getElementById('relatedMoc').value,
+        workPerformed: document.getElementById('workPerformed').value,
+        notes: document.getElementById('notes').value,
+        isUpdate: !!selectedWoNumber
+      };
+      
+      btn.disabled = true;
+      btn.innerHTML = '<span class="spinner"></span>Saving...';
+      
+      google.script.run
+        .withSuccessHandler(function(result) {
+          if (result.success) {
+            showMessage('✅ WO ' + result.woNumber + ' saved!', 'success');
+            loadWorkOrders();
+            if (!selectedWoNumber) {
+              selectedWoNumber = result.woNumber;
+              document.getElementById('formTitle').textContent = '✏️ Edit Work Order';
+              const badge = document.getElementById('woBadge');
+              badge.style.display = 'block';
+              badge.querySelector('span').textContent = result.woNumber;
+            }
+          } else {
+            showMessage('❌ ' + result.error, 'error');
+          }
+          btn.disabled = false;
+          btn.innerHTML = 'Save Work Order';
+        })
+        .withFailureHandler(function(error) {
+          showMessage('❌ ' + error.message, 'error');
+          btn.disabled = false;
+          btn.innerHTML = 'Save Work Order';
+        })
+        .saveWorkOrder(formData);
+    }
+    
+    function validateForm() {
+      const required = ['woNumber', 'plant', 'description'];
+      let valid = true;
+      document.querySelectorAll('.error').forEach(el => el.classList.remove('error'));
+      
+      required.forEach(function(field) {
+        const el = document.getElementById(field);
+        if (!el.value.trim()) {
+          el.classList.add('error');
+          valid = false;
+        }
+      });
+      
+      if (!valid) showMessage('Please fill in all required fields', 'error');
+      return valid;
+    }
+    
+    function clearForm() {
+      ['woNumber', 'description', 'equipment', 'assignedTo', 'partsRequired', 
+       'relatedMoc', 'workPerformed', 'notes'].forEach(id => document.getElementById(id).value = '');
+      
+      ['estHours', 'actHours', 'estCost', 'actCost'].forEach(id => document.getElementById(id).value = '');
+      ['scheduledStart', 'scheduledEnd', 'actualStart', 'actualEnd'].forEach(id => document.getElementById(id).value = '');
+      
+      document.getElementById('woType').value = 'CM';
+      document.getElementById('priority').value = 'Medium';
+      document.getElementById('system').value = '';
+      document.getElementById('status').value = 'Open';
+      
+      ['reqLoto', 'reqConfinedSpace', 'reqHotWork', 'reqElevated', 'reqOutage', 'reqContractor']
+        .forEach(id => document.getElementById(id).checked = false);
+      
+      linkedActionIds = [];
+      renderLinkedActions();
+      setDefaultDates();
+      document.getElementById('messageArea').innerHTML = '';
+    }
+    
+    function showMessage(text, type) {
+      document.getElementById('messageArea').innerHTML = 
+        '<div class="message ' + type + '">' + text + '</div>';
+      if (type === 'success') {
+        setTimeout(() => document.getElementById('messageArea').innerHTML = '', 4000);
+      }
+    }
+  </script>
+</body>
+</html>

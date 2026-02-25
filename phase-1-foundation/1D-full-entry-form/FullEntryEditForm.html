@@ -1,0 +1,996 @@
+<!DOCTYPE html>
+<html>
+<head>
+  <base target="_top">
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Edit Issue - ASU Tracker</title>
+  <style>
+    :root {
+      --primary: #006272;
+      --border: #d9d9d9;
+      --bg: #f7f9fb;
+    }
+    body {
+      font-family: 'Segoe UI', Arial, sans-serif;
+      margin: 0;
+      padding: 0;
+      background: var(--bg);
+    }
+    .container {
+      max-width: 1000px;
+      margin: 20px auto;
+      background: #fff;
+      border-radius: 10px;
+      box-shadow: 0 4px 12px rgba(0,0,0,0.08);
+      padding: 20px 22px 24px;
+    }
+    .header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      margin-bottom: 12px;
+      border-bottom: 2px solid var(--primary);
+      padding-bottom: 8px;
+    }
+    .header h1 {
+      margin: 0;
+      font-size: 20px;
+      color: var(--primary);
+    }
+    .grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
+      gap: 14px;
+      margin-bottom: 16px;
+    }
+    .field {
+      display: flex;
+      flex-direction: column;
+    }
+    .field.full-width {
+      grid-column: 1 / -1;
+    }
+    label {
+      font-weight: 600;
+      margin-bottom: 4px;
+      font-size: 13px;
+    }
+    input, select, textarea {
+      border: 1px solid var(--border);
+      border-radius: 6px;
+      padding: 8px 10px;
+      font-size: 13px;
+      width: 100%;
+    }
+    textarea {
+      min-height: 80px;
+      resize: vertical;
+    }
+    input[readonly] {
+      background: #f3f3f3;
+    }
+    .section {
+      margin-top: 12px;
+      padding-top: 8px;
+      border-top: 1px solid #eee;
+    }
+    .section-title {
+      font-size: 15px;
+      font-weight: 600;
+      margin-bottom: 8px;
+      color: #333;
+    }
+    .actions {
+      display: flex;
+      justify-content: flex-end;
+      gap: 10px;
+      margin-top: 10px;
+    }
+    .btn {
+      border: none;
+      border-radius: 6px;
+      padding: 10px 14px;
+      font-size: 14px;
+      cursor: pointer;
+    }
+    .btn-secondary { background: #e0e6ed; color: #2f3d4a; }
+    .btn-primary { background: var(--primary); color: #fff; }
+    #statusMsg {
+      margin-top: 10px;
+      padding: 8px 10px;
+      border-radius: 6px;
+      display: none;
+      font-size: 13px;
+    }
+    #statusMsg.show { display: block; }
+    #statusMsg.success { background: #e6f7ed; color: #1b6b3a; border: 1px solid #b7e5c8; }
+    #statusMsg.error { background: #fdecea; color: #a52424; border: 1px solid #f5c6c1; }
+    #statusMsg.loading { background: #eef4ff; color: #1d4ed8; border: 1px solid #cbdafc; }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <div class="header">
+      <h1>Edit Issue</h1>
+      <div id="actionIdDisplay"></div>
+    </div>
+
+    <form id="editEntryForm">
+      <!-- IDENTIFICATION -->
+      <div class="section">
+        <div class="section-title">📍 Identification</div>
+        <div class="grid">
+          <div class="field">
+            <label for="actionId">Action ID</label>
+            <input id="actionId" name="actionId" type="text" readonly>
+          </div>
+          <div class="field">
+            <label for="plant">Plant</label>
+            <select id="plant" name="plant" required></select>
+          </div>
+          <div class="field">
+            <label for="zone">Zone</label>
+            <input id="zone" name="zone" type="text" readonly>
+          </div>
+          <div class="field">
+            <label for="systemTag">System Tag</label>
+            <input id="systemTag" name="systemTag" type="text" maxlength="100">
+          </div>
+          <div class="field">
+            <label for="equipmentType">Equipment Type</label>
+            <select id="equipmentType" name="equipmentType">
+              <option value="">Select...</option>
+              <option value="Compressor">Compressor</option>
+              <option value="Pump">Pump</option>
+              <option value="Heat Exchanger">Heat Exchanger</option>
+              <option value="Valve">Valve</option>
+              <option value="Instrument">Instrument</option>
+              <option value="Electrical">Electrical</option>
+              <option value="Piping">Piping</option>
+              <option value="Vessel">Vessel</option>
+              <option value="Column">Column</option>
+              <option value="Other">Other</option>
+            </select>
+          </div>
+        </div>
+      </div>
+
+      <!-- CLASSIFICATION -->
+      <div class="section">
+        <div class="section-title">📂 Classification</div>
+        <div class="grid">
+          <div class="field">
+            <label for="category">Category Type</label>
+            <select id="category" name="category"></select>
+          </div>
+          <div class="field">
+            <label for="subcategory">Sub-Category</label>
+            <select id="subcategory" name="subcategory"></select>
+          </div>
+          <div class="field">
+            <label for="productionImpact">Production Impact</label>
+            <select id="productionImpact" name="productionImpact"></select>
+          </div>
+          <div class="field">
+            <label for="productionRisk">Production Risk</label>
+            <select id="productionRisk" name="productionRisk">
+              <option value="Low">Low</option>
+              <option value="Medium">Medium</option>
+              <option value="High">High</option>
+              <option value="Critical">Critical</option>
+            </select>
+          </div>
+          <div class="field">
+            <label for="priority">Priority</label>
+            <select id="priority" name="priority">
+              <option value="">Select...</option>
+              <option value="Critical">Critical</option>
+              <option value="High">High</option>
+              <option value="Medium">Medium</option>
+              <option value="Low">Low</option>
+            </select>
+          </div>
+          <div class="field">
+            <label for="tarPlanLink">Outage/TAR Plan</label>
+            <select id="tarPlanLink" name="tarPlanLink">
+              <option value="">None</option>
+            </select>
+          </div>
+        </div>
+      </div>
+
+      <!-- DETAILS -->
+      <div class="section">
+        <div class="section-title">📝 Details</div>
+        <div class="grid">
+          <div class="field full-width">
+            <label for="issueDescription">Issue Description</label>
+            <textarea id="issueDescription" name="issueDescription"></textarea>
+          </div>
+          <div class="field full-width">
+            <label for="immediateAction">Immediate Action</label>
+            <textarea id="immediateAction" name="immediateAction"></textarea>
+          </div>
+          <div class="field full-width">
+            <label for="recommendedAction">Corrective Action</label>
+            <textarea id="recommendedAction" name="recommendedAction"></textarea>
+          </div>
+        </div>
+      </div>
+
+      <!-- ASSIGNMENT & TIMELINE -->
+      <div class="section">
+        <div class="section-title">👥 Assignment & Timeline</div>
+        <div class="grid">
+          <div class="field">
+            <label for="responsibilityType">Responsibility Type</label>
+            <select id="responsibilityType" name="responsibilityType" onchange="loadResponsibleNames()">
+              <option value="">Select Type...</option>
+              <option value="ROCC">ROCC</option>
+              <option value="SIO Process Engineer">SIO Process Engineer</option>
+              <option value="Zone Engineer">Zone Engineer</option>
+              <option value="AFF">AFF</option>
+              <option value="Controls">Controls</option>
+              <option value="Maintenance/Reliability">Maintenance/Reliability</option>
+            </select>
+          </div>
+          <div class="field">
+            <label for="responsible">Responsible Person</label>
+            <select id="responsible" name="responsible" onchange="handleResponsibleChange(this.value)"></select>
+          </div>
+          <div class="field">
+            <label for="targetDate">Target Date</label>
+            <input id="targetDate" name="targetDate" type="date">
+          </div>
+          <div class="field">
+            <label for="completionDate">Completion Date</label>
+            <input id="completionDate" name="completionDate" type="date">
+          </div>
+          <div class="field">
+            <label for="status">Status</label>
+            <select id="status" name="status">
+              <option value="Open">Open</option>
+              <option value="In Progress">In Progress</option>
+              <option value="Pending Parts">Pending Parts</option>
+              <option value="Pending Approval">Pending Approval</option>
+              <option value="Pending Outage">Pending Outage</option>
+              <option value="On Hold">On Hold</option>
+              <option value="Complete">Complete</option>
+              <option value="Cancelled">Cancelled</option>
+            </select>
+          </div>
+          <div class="field">
+            <label for="percentComplete">% Complete</label>
+            <select id="percentComplete" name="percentComplete">
+              <option value="0">0%</option>
+              <option value="25">25%</option>
+              <option value="50">50%</option>
+              <option value="75">75%</option>
+              <option value="100">100%</option>
+            </select>
+          </div>
+        </div>
+      </div>
+
+      <!-- WORK ORDER -->
+      <div class="section">
+        <div class="section-title">🔧 Work Order</div>
+        <div class="grid">
+          <div class="field">
+            <label for="workOrderNumber">WO Number</label>
+            <input id="workOrderNumber" name="workOrderNumber" type="text" maxlength="50">
+          </div>
+          <div class="field">
+            <label for="woStatus">WO Status</label>
+            <select id="woStatus" name="woStatus">
+              <option value="">Select...</option>
+              <option value="Not Started">Not Started</option>
+              <option value="In Progress">In Progress</option>
+              <option value="On Hold">On Hold</option>
+              <option value="Closed">Closed</option>
+            </select>
+          </div>
+          <div class="field">
+            <label for="woFollowupDate">WO Follow-up Date</label>
+            <input id="woFollowupDate" name="woFollowupDate" type="date">
+          </div>
+        </div>
+      </div>
+
+      <!-- MOC -->
+      <div class="section">
+        <div class="section-title">📋 Management of Change (MOC)</div>
+        <div class="grid">
+          <div class="field">
+            <label for="mocNumber">MOC Number</label>
+            <input id="mocNumber" name="mocNumber" type="text">
+          </div>
+          <div class="field">
+            <label for="mocStatus">MOC Status</label>
+            <select id="mocStatus" name="mocStatus">
+              <option value="">Select...</option>
+              <option value="Not Started">Not Started</option>
+              <option value="In Review">In Review</option>
+              <option value="Approved">Approved</option>
+              <option value="Implemented">Implemented</option>
+              <option value="Closed">Closed</option>
+            </select>
+          </div>
+          <div class="field">
+            <label for="mocFollowupDate">MOC Follow-up Date</label>
+            <input id="mocFollowupDate" name="mocFollowupDate" type="date">
+          </div>
+        </div>
+      </div>
+
+      <!-- ROCC SUPPORT -->
+      <div class="section">
+        <div class="section-title">📡 ROCC Support</div>
+        <div class="grid">
+          <div class="field">
+            <label for="roccSupport">ROCC Support Needed?</label>
+            <select id="roccSupport" name="roccSupport" onchange="handleRoccSupportChange(this.value, true)">
+              <option value="">No</option>
+              <option value="Yes">Yes - ROCC assistance required</option>
+              <option value="Pending">Pending - TBD</option>
+            </select>
+            <div class="help-text">Remote Operations Control Center support</div>
+          </div>
+          <div class="field" id="roccTypeGroup" style="display: none;">
+            <label for="roccType">ROCC Support Type <span style="color:#c00;">*</span></label>
+            <input type="text" id="roccType" readonly placeholder="Click to select..." onclick="showRoccTypeModal()" style="cursor: pointer; background: #f8f9fa;">
+            <input type="hidden" id="roccTypeValue" name="supportNeeded">
+          </div>
+        </div>
+        <div class="field" id="roccNotesGroup" style="display: none; margin-top: 12px;">
+          <label for="roccNotes">ROCC Notes <span class="optional">(optional)</span></label>
+          <input type="text" id="roccNotes" name="roccNotes" placeholder="Additional details for ROCC team..." maxlength="200">
+        </div>
+      </div>
+
+      <!-- RCA & COMPLETION -->
+      <div class="section">
+        <div class="section-title">🔍 Root Cause & Completion</div>
+        <div class="grid">
+          <div class="field">
+            <label for="rcaRequired">RCA Required?</label>
+            <select id="rcaRequired" name="rcaRequired" onchange="handleRcaRequiredChange()">
+              <option value="">No</option>
+              <option value="Yes">Yes - RCA Required</option>
+              <option value="Pending">Pending - TBD</option>
+            </select>
+          </div>
+          <div class="field" id="rcaNumberGroup" style="display: none;">
+            <label for="rcaNumber">RCA ID</label>
+            <input id="rcaNumber" name="rcaNumber" type="text" placeholder="e.g., RCA-E-BOZR-0001">
+          </div>
+          <div class="field" id="rcaDueDateGroup" style="display: none;">
+            <label for="rcaDueDate">RCA Due Date</label>
+            <input id="rcaDueDate" name="rcaDueDate" type="date">
+          </div>
+          <div class="field full-width">
+            <label for="rootCause">Root Cause</label>
+            <textarea id="rootCause" name="rootCause" placeholder="If known..."></textarea>
+          </div>
+          <div class="field full-width">
+            <label for="lessonsLearned">Lessons Learned</label>
+            <textarea id="lessonsLearned" name="lessonsLearned" placeholder="Knowledge gained from this issue..."></textarea>
+          </div>
+          <div class="field">
+            <label for="actualCost">Actual Cost ($)</label>
+            <input id="actualCost" name="actualCost" type="number" step="0.01" placeholder="0">
+          </div>
+        </div>
+      </div>
+
+      <!-- PRODUCTION LOSS -->
+      <div class="section">
+        <div class="section-title">📉 Production Loss</div>
+        <div class="grid">
+          <div class="field">
+            <label for="productionLossHours">Production Loss (Hours)</label>
+            <input id="productionLossHours" name="productionLossHours" type="number" min="0" step="0.5" placeholder="0">
+          </div>
+          <div class="field">
+            <label for="productionLossValue">Production Loss Value ($)</label>
+            <input id="productionLossValue" name="productionLossValue" type="number" min="0" step="100" placeholder="0">
+          </div>
+        </div>
+      </div>
+
+      <!-- NOTES -->
+      <div class="section">
+        <div class="section-title">📝 Notes</div>
+        <div class="grid">
+          <div class="field full-width">
+            <label for="remarks">Remarks / Additional Notes</label>
+            <textarea id="remarks" name="remarks" placeholder="Any additional information..."></textarea>
+          </div>
+        </div>
+      </div>
+
+      <div class="actions">
+        <button type="button" class="btn btn-secondary" onclick="google.script.host.close()">Cancel</button>
+        <button type="submit" class="btn btn-primary" id="submitBtn">Update Entry</button>
+      </div>
+      <div id="statusMsg"><span id="statusText"></span></div>
+    </form>
+  </div>
+
+  <script>
+    const ACTION_ID = '<?= actionId || "" ?>';
+    let fullEntryOptions = { subCategories: {} };
+
+    document.addEventListener('DOMContentLoaded', () => {
+      document.getElementById('actionId').value = ACTION_ID;
+      document.getElementById('actionIdDisplay').textContent = ACTION_ID;
+      setupEventHandlers();
+      loadOptionsThenData();
+    });
+
+    function setupEventHandlers() {
+      document.getElementById('editEntryForm').addEventListener('submit', handleSubmit);
+      document.getElementById('plant').addEventListener('change', updateZone);
+      document.getElementById('category').addEventListener('change', updateSubcategoryOptions);
+      document.getElementById('status').addEventListener('change', handleStatusChange);
+    }
+
+    function handleStatusChange() {
+      const status = document.getElementById('status').value;
+      if (status === 'Complete' || status === 'Closed') {
+        // Auto-fill completion date if not set
+        const completionDate = document.getElementById('completionDate');
+        if (completionDate && !completionDate.value) {
+          completionDate.value = new Date().toISOString().split('T')[0];
+        }
+        // Auto-fill % complete
+        const percentComplete = document.getElementById('percentComplete');
+        if (percentComplete) {
+          percentComplete.value = '100';
+        }
+        // Prefill Root Cause from Issue Description and Immediate Action if empty
+        const rootCause = document.getElementById('rootCause');
+        if (rootCause && !rootCause.value.trim()) {
+          const issueDesc = document.getElementById('issueDescription')?.value || '';
+          const immediateAction = document.getElementById('immediateAction')?.value || '';
+          const recommendedAction = document.getElementById('recommendedAction')?.value || '';
+
+          let prefill = '';
+          if (issueDesc) prefill += 'Issue: ' + issueDesc.trim();
+          if (immediateAction) prefill += (prefill ? '\n\nImmediate Action: ' : 'Immediate Action: ') + immediateAction.trim();
+          if (recommendedAction) prefill += (prefill ? '\n\nCorrective Action: ' : 'Corrective Action: ') + recommendedAction.trim();
+
+          if (prefill) {
+            rootCause.value = prefill;
+          }
+        }
+      }
+    }
+
+    function loadOptionsThenData() {
+      showStatus('loading', 'Loading options...');
+      google.script.run
+        .withSuccessHandler(opts => {
+          populateDropdowns(opts || {});
+          loadEntryData();
+        })
+        .withFailureHandler(err => showStatus('error', 'Failed to load options: ' + err.message))
+        .getFullEntryOptions();
+    }
+
+    function loadEntryData() {
+      showStatus('loading', 'Loading entry data...');
+      google.script.run
+        .withSuccessHandler(data => {
+          if (!data) {
+            showStatus('error', 'Entry not found.');
+            return;
+          }
+          populateForm(data);
+          showStatus('success', 'Entry loaded. You can edit now.');
+          setTimeout(() => document.getElementById('statusMsg').classList.remove('show'), 1500);
+        })
+        .withFailureHandler(err => showStatus('error', 'Failed to load entry: ' + err.message))
+        .getIssueDataForEdit(ACTION_ID);
+    }
+
+    function populateDropdowns(opts) {
+      fullEntryOptions = opts || {};
+      populateSelect('plant', opts.plants || []);
+      populateSelect('equipmentType', opts.equipmentTypes || []);
+      populateSelect('category', opts.categories || []);
+      populateSelect('productionImpact', opts.productionImpact || []);
+      populateSelect('responsible', opts.responsible || []);
+      updateSubcategoryOptions();
+    }
+
+    function populateSelect(id, values) {
+      const sel = document.getElementById(id);
+      if (!sel) return;
+      const placeholder = sel.querySelector('option[value=""]');
+      sel.innerHTML = '';
+      if (placeholder) sel.appendChild(placeholder.cloneNode(true));
+      (values || []).forEach(v => {
+        const opt = document.createElement('option');
+        opt.value = v;
+        opt.textContent = v;
+        sel.appendChild(opt);
+      });
+    }
+
+    function updateSubcategoryOptions() {
+      const category = document.getElementById('category').value;
+      const subs = (fullEntryOptions.subCategories && fullEntryOptions.subCategories[category]) || [];
+      populateSelect('subcategory', subs);
+    }
+
+    function populateForm(data) {
+      // Map schema field names to form element IDs (matching ZONE_TRACKER_COLUMNS)
+      const map = {
+        // Identification
+        actionId: 'actionId',
+        // Location
+        plant: 'plant',
+        zone: 'zone',
+        systemTag: 'systemTag',
+        equipmentType: 'equipmentType',
+        // Classification
+        category: 'category',
+        subCategory: 'subcategory',
+        productionImpact: 'productionImpact',
+        productionRisk: 'productionRisk',
+        tarPlanLink: 'tarPlanLink',
+        // Description
+        issueDescription: 'issueDescription',
+        immediateAction: 'immediateAction',
+        correctiveAction: 'recommendedAction',
+        // Assignment
+        responsibilityType: 'responsibilityType',
+        responsible: 'responsible',
+        priority: 'priority',
+        targetDate: 'targetDate',
+        status: 'status',
+        // Progress
+        percentComplete: 'percentComplete',
+        completionDate: 'completionDate',
+        // Work Order
+        woNumber: 'workOrderNumber',
+        woStatus: 'woStatus',
+        woFollowupDate: 'woFollowupDate',
+        // MOC
+        mocSapNumber: 'mocNumber',
+        mocStatus: 'mocStatus',
+        mocFollowupDate: 'mocFollowupDate',
+        // RCA
+        rcaRequired: 'rcaRequired',
+        rcaNumber: 'rcaNumber',
+        rcaDueDate: 'rcaDueDate',
+        rootCause: 'rootCause',
+        actualCost: 'actualCost',
+        lessonsLearned: 'lessonsLearned',
+        // ROCC
+        roccSupport: 'roccSupport',
+        supportNeeded: 'roccTypeValue', // Hidden field that stores ROCC types
+        roccNotes: 'roccNotes',
+        // Production Loss
+        prodLossHours: 'productionLossHours',
+        prodLossValue: 'productionLossValue',
+        // Notes
+        notes: 'remarks'
+      };
+
+      Object.entries(map).forEach(([dataKey, fieldId]) => {
+        const el = document.getElementById(fieldId);
+        if (!el) return;
+        let val = data[dataKey];
+        if (val === undefined || val === null) return;
+
+        if (el.type === 'date') {
+          val = toDateInput(val);
+        }
+        el.value = val;
+      });
+
+      // Handle ROCC support type display field
+      if (data.supportNeeded) {
+        const roccTypeDisplay = document.getElementById('roccType');
+        if (roccTypeDisplay) roccTypeDisplay.value = data.supportNeeded;
+        const roccTypeValue = document.getElementById('roccTypeValue');
+        if (roccTypeValue) roccTypeValue.value = data.supportNeeded;
+      }
+
+      updateZone();
+      updateSubcategoryOptions();
+      toggleROCCSupport();
+      toggleRcaFields();
+    }
+
+    // ============================================
+    // RESPONSIBILITY TYPE FUNCTIONS
+    // ============================================
+
+    /**
+     * Load responsible names based on responsibility type selection
+     */
+    function loadResponsibleNames() {
+      const respType = document.getElementById('responsibilityType').value;
+      const respEl = document.getElementById('responsible');
+
+      if (!respType) {
+        respEl.innerHTML = '<option value="">Select type first...</option>';
+        respEl.disabled = true;
+        return;
+      }
+
+      // Use existing responsible options from fullEntryOptions, filtered by type
+      const allResponsible = fullEntryOptions.responsible || [];
+      respEl.innerHTML = '<option value="">Select person...</option>';
+
+      // For now, show all responsible options (server can filter by type in future)
+      allResponsible.forEach(name => {
+        const opt = document.createElement('option');
+        opt.value = name;
+        opt.textContent = name;
+        respEl.appendChild(opt);
+      });
+
+      respEl.disabled = false;
+    }
+
+    // ============================================
+    // RCA FUNCTIONS
+    // ============================================
+
+    /**
+     * Handle RCA Required dropdown change
+     */
+    function handleRcaRequiredChange() {
+      toggleRcaFields();
+    }
+
+    /**
+     * Show/hide RCA fields based on RCA Required selection
+     */
+    function toggleRcaFields() {
+      const rcaRequired = document.getElementById('rcaRequired').value;
+      const rcaNumberGroup = document.getElementById('rcaNumberGroup');
+      const rcaDueDateGroup = document.getElementById('rcaDueDateGroup');
+
+      if (rcaRequired === 'Yes' || rcaRequired === 'Pending') {
+        if (rcaNumberGroup) rcaNumberGroup.style.display = 'block';
+        if (rcaDueDateGroup) rcaDueDateGroup.style.display = 'block';
+      } else {
+        if (rcaNumberGroup) rcaNumberGroup.style.display = 'none';
+        if (rcaDueDateGroup) rcaDueDateGroup.style.display = 'none';
+      }
+    }
+
+    // ============================================
+    // RESPONSIBLE PARTY FUNCTIONS
+    // ============================================
+
+    /**
+     * Handle responsible party change - auto-select ROCC Support when ROCC is selected
+     * @param {string} value - Selected responsible party value
+     */
+    function handleResponsibleChange(value) {
+      const isRocc = value && value.toLowerCase().indexOf('rocc') >= 0;
+
+      if (isRocc) {
+        // Auto-select ROCC Support = "Yes" when ROCC is the responsible party
+        const roccSupport = document.getElementById('roccSupport');
+        if (roccSupport) {
+          roccSupport.value = 'Yes';
+          // Trigger the ROCC Support change handler to show ROCC type modal/fields
+          handleRoccSupportChange('Yes', false);
+        }
+      }
+    }
+
+    // ============================================
+    // ROCC SUPPORT FUNCTIONS
+    // ============================================
+
+    function handleRoccSupportChange(value, openModal) {
+      const roccTypeGroup = document.getElementById('roccTypeGroup');
+      const roccNotesGroup = document.getElementById('roccNotesGroup');
+      
+      if (value === 'Yes') {
+        if (openModal) {
+          showRoccTypeModal();
+        }
+        roccTypeGroup.style.display = 'block';
+        roccNotesGroup.style.display = 'block';
+      } else {
+        roccTypeGroup.style.display = 'none';
+        roccNotesGroup.style.display = 'none';
+        document.getElementById('roccType').value = '';
+        document.getElementById('roccTypeValue').value = '';
+        const roccNotes = document.getElementById('roccNotes');
+        if (roccNotes) roccNotes.value = '';
+      }
+    }
+    
+    function showRoccTypeModal() {
+      document.querySelectorAll('input[name="roccTypeCheck"]').forEach(cb => {
+        cb.checked = false;
+      });
+      
+      const currentValue = document.getElementById('roccTypeValue').value;
+      if (currentValue) {
+        const types = currentValue.split(', ');
+        document.querySelectorAll('input[name="roccTypeCheck"]').forEach(cb => {
+          if (types.includes(cb.value)) {
+            cb.checked = true;
+          }
+        });
+      }
+      
+      document.getElementById('roccTypeModal').classList.add('active');
+    }
+    
+    function cancelRoccType() {
+      document.getElementById('roccTypeModal').classList.remove('active');
+      
+      const currentValue = document.getElementById('roccTypeValue').value;
+      if (!currentValue) {
+        document.getElementById('roccSupport').value = '';
+        document.getElementById('roccTypeGroup').style.display = 'none';
+        document.getElementById('roccNotesGroup').style.display = 'none';
+      }
+    }
+    
+    function confirmRoccType() {
+      const selectedTypes = [];
+      document.querySelectorAll('input[name="roccTypeCheck"]:checked').forEach(cb => {
+        selectedTypes.push(cb.value);
+      });
+      
+      if (selectedTypes.length === 0) {
+        showStatus('error', 'Please select at least one ROCC support type');
+        return;
+      }
+      
+      const typeString = selectedTypes.join(', ');
+      document.getElementById('roccType').value = typeString;
+      document.getElementById('roccTypeValue').value = typeString;
+      document.getElementById('roccTypeModal').classList.remove('active');
+      
+      const roccNotes = document.getElementById('roccNotes');
+      if (roccNotes) roccNotes.focus();
+    }
+    
+    // Legacy function for compatibility
+    function toggleROCCSupport() {
+      const roccSupport = document.getElementById('roccSupport').value;
+      handleRoccSupportChange(roccSupport, false);
+    }
+
+    function toDateInput(value) {
+      if (value instanceof Date || (typeof value === 'object' && value.getTime)) {
+        return new Date(value).toISOString().split('T')[0];
+      }
+      if (typeof value === 'string') {
+        if (value.includes('T')) return value.split('T')[0];
+        if (value.match(/^\d{4}-\d{2}-\d{2}$/)) return value;
+      }
+      const parsed = new Date(value);
+      return isNaN(parsed) ? '' : parsed.toISOString().split('T')[0];
+    }
+
+    function updateZone() {
+      const plant = document.getElementById('plant').value;
+      const zoneField = document.getElementById('zone');
+      // Zone mapping - 20 plants (must match Config.gs)
+      const zoneMap = {
+        // East Zone (8 plants)
+        'Berkeley': 'East', 'Bozrah': 'East', 'Durham/Cree': 'East', 'Fairless Hills': 'East',
+        'Mebane': 'East', 'New Bern': 'East', 'Ridgeway': 'East', 'Waynesboro': 'East',
+        // Central Zone (6 plants)
+        'Chicago Heights': 'Central', 'Clarksville': 'Central', 'Cottage Grove': 'Central',
+        'Madison': 'Central', 'Minooka': 'Central', 'New Carlisle': 'Central',
+        // South Zone (3 plants)
+        'Jefferson': 'South', 'Oklahoma City': 'South', 'Orlando': 'South',
+        // West Zone (3 plants)
+        'Denver': 'West', 'McMinnville': 'West', 'Tucson': 'West'
+      };
+      zoneField.value = zoneMap[plant] || '';
+    }
+
+    function collectFormData() {
+      const form = document.getElementById('editEntryForm');
+      const data = {};
+      form.querySelectorAll('input, select, textarea').forEach(el => {
+        data[el.name] = el.value;
+      });
+      data.isEdit = true;
+      data.editActionId = ACTION_ID;
+      return data;
+    }
+
+    function handleSubmit(e) {
+      e.preventDefault();
+      const formData = collectFormData();
+      const btn = document.getElementById('submitBtn');
+      btn.disabled = true;
+      btn.textContent = 'Updating...';
+      showStatus('loading', 'Updating entry...');
+      
+      console.log('Submitting form data:', JSON.stringify(formData));
+      console.log('isEdit:', formData.isEdit, 'editActionId:', formData.editActionId);
+
+      google.script.run
+        .withSuccessHandler(res => {
+          console.log('Server response:', JSON.stringify(res));
+          btn.disabled = false;
+          btn.textContent = 'Update Entry';
+          if (res && res.success) {
+            showStatus('success', 'Entry updated successfully!');
+            setTimeout(() => google.script.host.close(), 1500);
+          } else {
+            showStatus('error', res && res.error ? res.error : 'Failed to update.');
+          }
+        })
+        .withFailureHandler(err => {
+          console.error('Server error:', err);
+          btn.disabled = false;
+          btn.textContent = 'Update Entry';
+          showStatus('error', err.message || 'Failed to update.');
+        })
+        .processFullEntry(formData);
+    }
+
+    function showStatus(type, message) {
+      const el = document.getElementById('statusMsg');
+      el.className = 'show ' + type;
+      el.querySelector('#statusText').textContent = message;
+    }
+  </script>
+
+  <!-- ROCC Support Type Modal -->
+  <div id="roccTypeModal" class="rocc-modal-overlay">
+    <div class="rocc-modal-content">
+      <h3 style="margin-bottom: 8px;">📡 ROCC Support Type</h3>
+      <p style="margin: 0 0 12px; color: #666; font-size: 13px;">Select the type(s) of assistance needed:</p>
+      
+      <div class="rocc-options-grid">
+        <label class="rocc-type-option">
+          <input type="checkbox" name="roccTypeCheck" value="Monitoring">
+          <span>📊 Monitoring</span>
+        </label>
+        <label class="rocc-type-option">
+          <input type="checkbox" name="roccTypeCheck" value="Adjustment">
+          <span>🔧 Adjustment</span>
+        </label>
+        <label class="rocc-type-option">
+          <input type="checkbox" name="roccTypeCheck" value="Troubleshooting">
+          <span>🔍 Troubleshooting</span>
+        </label>
+        <label class="rocc-type-option">
+          <input type="checkbox" name="roccTypeCheck" value="Coordination">
+          <span>🤝 Coordination</span>
+        </label>
+        <label class="rocc-type-option">
+          <input type="checkbox" name="roccTypeCheck" value="Emergency">
+          <span>🚨 Emergency</span>
+        </label>
+        <label class="rocc-type-option">
+          <input type="checkbox" name="roccTypeCheck" value="Data Analysis">
+          <span>📈 Data Analysis</span>
+        </label>
+        <label class="rocc-type-option">
+          <input type="checkbox" name="roccTypeCheck" value="24/7 Ops">
+          <span>🏭 24/7 Operations</span>
+        </label>
+        <label class="rocc-type-option">
+          <input type="checkbox" name="roccTypeCheck" value="Other">
+          <span>📝 Other</span>
+        </label>
+      </div>
+      
+      <div class="rocc-modal-actions">
+        <button type="button" class="btn-secondary" onclick="cancelRoccType()">Cancel</button>
+        <button type="button" class="btn-primary" onclick="confirmRoccType()">Confirm</button>
+      </div>
+    </div>
+  </div>
+  
+  <style>
+    /* ROCC Modal Styles */
+    .rocc-modal-overlay {
+      position: fixed;
+      top: 0;
+      left: 0;
+      right: 0;
+      bottom: 0;
+      background: rgba(0, 0, 0, 0.5);
+      display: none;
+      justify-content: center;
+      align-items: center;
+      z-index: 9999;
+    }
+    .rocc-modal-overlay.active {
+      display: flex;
+    }
+    .rocc-modal-content {
+      background: white;
+      border-radius: 12px;
+      padding: 20px;
+      max-width: 380px;
+      width: 90%;
+      box-shadow: 0 10px 40px rgba(0, 0, 0, 0.25);
+    }
+    .rocc-options-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 8px;
+      margin-bottom: 16px;
+      max-height: 250px;
+      overflow-y: auto;
+    }
+    .rocc-type-option {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      padding: 10px 12px;
+      background: #f8f9fa;
+      border: 1px solid #e9ecef;
+      border-radius: 8px;
+      cursor: pointer;
+      font-size: 13px;
+      transition: all 0.15s;
+    }
+    .rocc-type-option:hover {
+      background: #e9ecef;
+      border-color: #006272;
+    }
+    .rocc-type-option input[type="checkbox"] {
+      width: 16px;
+      height: 16px;
+      margin: 0;
+      accent-color: #006272;
+    }
+    .rocc-type-option:has(input:checked) {
+      background: #e6f2f4;
+      border-color: #006272;
+    }
+    .rocc-type-option:has(input:checked) span {
+      color: #006272;
+      font-weight: 500;
+    }
+    .rocc-modal-actions {
+      display: flex;
+      gap: 12px;
+      justify-content: flex-end;
+    }
+    .rocc-modal-actions button {
+      padding: 10px 20px;
+      border-radius: 6px;
+      font-size: 14px;
+      font-weight: 500;
+      cursor: pointer;
+      border: none;
+    }
+    .btn-secondary {
+      background: #e0e0e0;
+      color: #333;
+    }
+    .btn-secondary:hover {
+      background: #d0d0d0;
+    }
+    .btn-primary {
+      background: #006272;
+      color: white;
+    }
+    .btn-primary:hover {
+      background: #004d5a;
+    }
+    .help-text {
+      font-size: 11px;
+      color: #666;
+      margin-top: 4px;
+    }
+  </style>
+</body>
+</html>
