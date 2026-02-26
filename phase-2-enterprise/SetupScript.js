@@ -1022,7 +1022,7 @@ function rebuildActionTrackerFromZoneTrackers_(options = {}) {
         const headers = headersAll.slice(0, headerColCount);
         const data = sheet.getRange(1, 1, lastRow, headerColCount).getValues();
         const srcHeaders = data[0] || [];
-        const srcIndex = buildHeaderIndex_(srcHeaders);
+        const srcIndex = buildSetupHeaderIndex_(srcHeaders);
         const mappings = buildAsuActionHeaderMappings_(srcIndex);
         for (let r = 1; r < data.length; r++) {
             const row = data[r] || [];
@@ -1132,7 +1132,7 @@ function migrateSheetToAsuActionSchema_(sheet, stamp, options = {}) {
     }
     const data = backup.getRange(1, 1, backupLastRow, backupLastCol).getValues();
     const srcHeaders = data[0] || [];
-    const srcIndex = buildHeaderIndex_(srcHeaders);
+    const srcIndex = buildSetupHeaderIndex_(srcHeaders);
     const mappings = buildAsuActionHeaderMappings_(srcIndex);
     const out = [];
     for (let r = 1; r < data.length; r++) {
@@ -1226,7 +1226,7 @@ function normalizeHeaderKey_(h) {
         .replace(/\s+/g, ' ')
         .replace(/[^\w\s#]/g, ''); // keep letters/numbers/_/space and '#'
 }
-function buildHeaderIndex_(headers) {
+function buildSetupHeaderIndex_(headers) {
     const map = {};
     const arr = Array.isArray(headers) ? headers : [];
     for (let i = 0; i < arr.length; i++) {

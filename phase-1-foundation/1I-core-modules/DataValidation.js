@@ -395,10 +395,11 @@ function sanitizeFormData(data) {
  * @param {string} input - Input string
  * @returns {string} String without HTML tags
  */
-function stripHtmlTags(input) {
-    if (!input || typeof input !== 'string')
-        return '';
-    return input.replace(/<[^>]*>/g, '');
+function stripHTML_(input) {
+    if (typeof stripHtml === 'function') {
+        return stripHtml(input);
+    }
+    return (input || '').replace(/\u003c[^\u003e]*\u003e/g, '');
 }
 /**
  * Normalize whitespace in string
@@ -1258,150 +1259,150 @@ function validateTrackerSchemas() {
  * @param {string[]} options.additionalEditors - Additional emails to allow editing
  */
 function protectSheetsForFormSubmission(options = {}) {
-  const allowStatusEdits = options.allowStatusEdits !== false;
-  const allowNotesEdits = options.allowNotesEdits !== false;
-  const additionalEditors = options.additionalEditors || [];
+    const allowStatusEdits = options.allowStatusEdits !== false;
+    const allowNotesEdits = options.allowNotesEdits !== false;
+    const additionalEditors = options.additionalEditors || [];
 
-  const ss = SpreadsheetApp.getActiveSpreadsheet();
-  const ui = SpreadsheetApp.getUi();
-  const currentUser = Session.getActiveUser().getEmail();
+    const ss = SpreadsheetApp.getActiveSpreadsheet();
+    const ui = SpreadsheetApp.getUi();
+    const currentUser = Session.getActiveUser().getEmail();
 
-  // Confirmation
-  const response = ui.alert(
-    '🔒 Protect Sheets for Form Submission',
-    'This will protect all tracker sheets from manual editing while still allowing:\n\n' +
-    '✅ Form submissions (Quick Entry, Full Entry, Meeting Form)\n' +
-    '✅ Apps Script automated updates\n' +
-    (allowStatusEdits ? '✅ Manual Status column edits\n' : '') +
-    (allowNotesEdits ? '✅ Manual Notes column edits\n' : '') +
-    '\n⚠️ Users will NOT be able to manually edit other cells.\n\n' +
-    'Continue?',
-    ui.ButtonSet.YES_NO
-  );
+    // Confirmation
+    const response = ui.alert(
+        '🔒 Protect Sheets for Form Submission',
+        'This will protect all tracker sheets from manual editing while still allowing:\n\n' +
+        '✅ Form submissions (Quick Entry, Full Entry, Meeting Form)\n' +
+        '✅ Apps Script automated updates\n' +
+        (allowStatusEdits ? '✅ Manual Status column edits\n' : '') +
+        (allowNotesEdits ? '✅ Manual Notes column edits\n' : '') +
+        '\n⚠️ Users will NOT be able to manually edit other cells.\n\n' +
+        'Continue?',
+        ui.ButtonSet.YES_NO
+    );
 
-  if (response !== ui.Button.YES) {
-    return { cancelled: true };
-  }
-
-  const results = {
-    protected: [],
-    skipped: [],
-    errors: []
-  };
-
-  // Define sheets to protect and their editable columns
-  const protectionConfig = {
-    // Zone Trackers - allow Status and Notes edits
-    zoneTrackers: {
-      sheets: Object.values(CONFIG.ZONE_SHEETS || {}),
-      editableColumns: []
-    },
-    // Action Tracker - read-only (synced from Zone Trackers)
-    actionTracker: {
-      sheets: [CONFIG.SHEET_NAMES.MAIN_TRACKER || CONFIG.SHEET_NAMES.ACTION_TRACKER],
-      editableColumns: []
-    },
-    // Meeting Log - fully protected
-    meetingLog: {
-      sheets: [CONFIG.SHEET_NAMES.MEETING_LOG],
-      editableColumns: []
-    },
-    // Archive - fully protected
-    archive: {
-      sheets: [CONFIG.SHEET_NAMES.ARCHIVE || 'Archive'],
-      editableColumns: []
-    },
-    // Dashboard - fully protected (auto-generated)
-    dashboard: {
-      sheets: [CONFIG.SHEET_NAMES.DASHBOARD || 'Dashboard'],
-      editableColumns: []
+    if (response !== ui.Button.YES) {
+        return { cancelled: true };
     }
-  };
 
-  // Build editable columns for Zone Trackers
-  if (allowStatusEdits) {
-    const statusIdx = SCHEMA.ZONE_TRACKER_COLUMNS.STATUS?.index || 16;
-    protectionConfig.zoneTrackers.editableColumns.push(statusIdx);
-  }
-  if (allowNotesEdits) {
-    // Notes is typically column 39 in Zone Tracker (index from HEADERS.ZONE_TRACKER)
-    const notesIdx = HEADERS.ZONE_TRACKER?.indexOf('Notes');
-    if (notesIdx >= 0) {
-      protectionConfig.zoneTrackers.editableColumns.push(notesIdx + 1); // 1-indexed
-    }
-  }
+    const results = {
+        protected: [],
+        skipped: [],
+        errors: []
+    };
 
-  // Process each protection group
-  for (const [groupName, config] of Object.entries(protectionConfig)) {
-    for (const sheetName of config.sheets) {
-      if (!sheetName) continue;
-
-      const sheet = ss.getSheetByName(sheetName);
-      if (!sheet) {
-        results.skipped.push(`${sheetName} (not found)`);
-        continue;
-      }
-
-      try {
-        // Remove existing protections
-        const existing = sheet.getProtections(SpreadsheetApp.ProtectionType.SHEET) || [];
-        existing.forEach(p => {
-          try { p.remove(); } catch (e) { }
-        });
-
-        // Create new protection
-        const protection = sheet.protect();
-        protection.setDescription(`Form-submission protection: ${sheetName}`);
-        protection.setWarningOnly(false);
-
-        // Set unprotected ranges (columns users can still edit)
-        if (config.editableColumns.length > 0) {
-          const maxRows = Math.max(sheet.getMaxRows(), 1000);
-          const unprotectedRanges = config.editableColumns.map(colIdx =>
-            sheet.getRange(2, colIdx, maxRows - 1, 1)
-          );
-          protection.setUnprotectedRanges(unprotectedRanges);
+    // Define sheets to protect and their editable columns
+    const protectionConfig = {
+        // Zone Trackers - allow Status and Notes edits
+        zoneTrackers: {
+            sheets: Object.values(CONFIG.ZONE_SHEETS || {}),
+            editableColumns: []
+        },
+        // Action Tracker - read-only (synced from Zone Trackers)
+        actionTracker: {
+            sheets: [CONFIG.SHEET_NAMES.MAIN_TRACKER || CONFIG.SHEET_NAMES.ACTION_TRACKER],
+            editableColumns: []
+        },
+        // Meeting Log - fully protected
+        meetingLog: {
+            sheets: [CONFIG.SHEET_NAMES.MEETING_LOG],
+            editableColumns: []
+        },
+        // Archive - fully protected
+        archive: {
+            sheets: [CONFIG.SHEET_NAMES.ARCHIVE || 'Archive'],
+            editableColumns: []
+        },
+        // Dashboard - fully protected (auto-generated)
+        dashboard: {
+            sheets: [CONFIG.SHEET_NAMES.DASHBOARD || 'Dashboard'],
+            editableColumns: []
         }
+    };
 
-        // Add additional editors if specified
-        if (additionalEditors.length > 0) {
-          try {
-            protection.addEditors(additionalEditors);
-          } catch (e) {
-            // May fail if emails are invalid
-          }
-        }
-
-        results.protected.push(sheetName);
-      } catch (e) {
-        results.errors.push(`${sheetName}: ${e.message}`);
-      }
+    // Build editable columns for Zone Trackers
+    if (allowStatusEdits) {
+        const statusIdx = SCHEMA.ZONE_TRACKER_COLUMNS.STATUS?.index || 16;
+        protectionConfig.zoneTrackers.editableColumns.push(statusIdx);
     }
-  }
+    if (allowNotesEdits) {
+        // Notes is typically column 39 in Zone Tracker (index from HEADERS.ZONE_TRACKER)
+        const notesIdx = HEADERS.ZONE_TRACKER?.indexOf('Notes');
+        if (notesIdx >= 0) {
+            protectionConfig.zoneTrackers.editableColumns.push(notesIdx + 1); // 1-indexed
+        }
+    }
 
-  // Summary
-  let summary = `Protected ${results.protected.length} sheets:\n`;
-  summary += results.protected.map(s => `  ✅ ${s}`).join('\n');
+    // Process each protection group
+    for (const [groupName, config] of Object.entries(protectionConfig)) {
+        for (const sheetName of config.sheets) {
+            if (!sheetName) continue;
 
-  if (results.skipped.length > 0) {
-    summary += `\n\nSkipped ${results.skipped.length} sheets:\n`;
-    summary += results.skipped.map(s => `  ⏭️ ${s}`).join('\n');
-  }
+            const sheet = ss.getSheetByName(sheetName);
+            if (!sheet) {
+                results.skipped.push(`${sheetName} (not found)`);
+                continue;
+            }
 
-  if (results.errors.length > 0) {
-    summary += `\n\nErrors:\n`;
-    summary += results.errors.map(s => `  ❌ ${s}`).join('\n');
-  }
+            try {
+                // Remove existing protections
+                const existing = sheet.getProtections(SpreadsheetApp.ProtectionType.SHEET) || [];
+                existing.forEach(p => {
+                    try { p.remove(); } catch (e) { }
+                });
 
-  summary += '\n\n📝 Forms will continue to work normally.';
-  if (allowStatusEdits) {
-    summary += '\n📊 Status column remains manually editable.';
-  }
+                // Create new protection
+                const protection = sheet.protect();
+                protection.setDescription(`Form-submission protection: ${sheetName}`);
+                protection.setWarningOnly(false);
 
-  ui.alert('Protection Applied', summary, ui.ButtonSet.OK);
+                // Set unprotected ranges (columns users can still edit)
+                if (config.editableColumns.length > 0) {
+                    const maxRows = Math.max(sheet.getMaxRows(), 1000);
+                    const unprotectedRanges = config.editableColumns.map(colIdx =>
+                        sheet.getRange(2, colIdx, maxRows - 1, 1)
+                    );
+                    protection.setUnprotectedRanges(unprotectedRanges);
+                }
 
-  Logger.log('Sheet protection applied: ' + JSON.stringify(results));
-  return results;
+                // Add additional editors if specified
+                if (additionalEditors.length > 0) {
+                    try {
+                        protection.addEditors(additionalEditors);
+                    } catch (e) {
+                        // May fail if emails are invalid
+                    }
+                }
+
+                results.protected.push(sheetName);
+            } catch (e) {
+                results.errors.push(`${sheetName}: ${e.message}`);
+            }
+        }
+    }
+
+    // Summary
+    let summary = `Protected ${results.protected.length} sheets:\n`;
+    summary += results.protected.map(s => `  ✅ ${s}`).join('\n');
+
+    if (results.skipped.length > 0) {
+        summary += `\n\nSkipped ${results.skipped.length} sheets:\n`;
+        summary += results.skipped.map(s => `  ⏭️ ${s}`).join('\n');
+    }
+
+    if (results.errors.length > 0) {
+        summary += `\n\nErrors:\n`;
+        summary += results.errors.map(s => `  ❌ ${s}`).join('\n');
+    }
+
+    summary += '\n\n📝 Forms will continue to work normally.';
+    if (allowStatusEdits) {
+        summary += '\n📊 Status column remains manually editable.';
+    }
+
+    ui.alert('Protection Applied', summary, ui.ButtonSet.OK);
+
+    Logger.log('Sheet protection applied: ' + JSON.stringify(results));
+    return results;
 }
 
 /**
@@ -1409,10 +1410,10 @@ function protectSheetsForFormSubmission(options = {}) {
  * Allows Status and Notes column editing on Zone Trackers
  */
 function protectSheetsQuick() {
-  return protectSheetsForFormSubmission({
-    allowStatusEdits: true,
-    allowNotesEdits: true
-  });
+    return protectSheetsForFormSubmission({
+        allowStatusEdits: true,
+        allowNotesEdits: true
+    });
 }
 
 /**
@@ -1420,10 +1421,10 @@ function protectSheetsQuick() {
  * Users cannot manually edit ANY cells
  */
 function protectSheetsStrict() {
-  return protectSheetsForFormSubmission({
-    allowStatusEdits: false,
-    allowNotesEdits: false
-  });
+    return protectSheetsForFormSubmission({
+        allowStatusEdits: false,
+        allowNotesEdits: false
+    });
 }
 
 /**

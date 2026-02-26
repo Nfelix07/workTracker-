@@ -77,12 +77,12 @@ function getAllWorkOrders() {
                     system: row[7],
                     status: row[8],
                     assignedTo: row[9],
-                    createdDate: formatDateForFormWo(row[10]),
-                    requiredDate: formatDateForFormWo(row[11]),
-                    scheduledStart: formatDateForFormWo(row[12]),
-                    scheduledEnd: formatDateForFormWo(row[13]),
-                    actualStart: formatDateForFormWo(row[14]),
-                    actualEnd: formatDateForFormWo(row[15]),
+                    createdDate: formatDateForForm(row[10]),
+                    requiredDate: formatDateForForm(row[11]),
+                    scheduledStart: formatDateForForm(row[12]),
+                    scheduledEnd: formatDateForForm(row[13]),
+                    actualStart: formatDateForForm(row[14]),
+                    actualEnd: formatDateForForm(row[15]),
                     estHours: row[16],
                     actHours: row[17],
                     estCost: row[18],
@@ -371,27 +371,6 @@ function getOverdueWorkOrders() {
     catch (error) {
         console.error('Error getting overdue WOs:', error);
         return [];
-    }
-}
-// ============================================================================
-// HELPER FUNCTIONS
-// ============================================================================
-/**
- * Format date for form display
- * @param {Date|string} date - Date to format
- * @return {string} ISO date string (YYYY-MM-DD)
- */
-function formatDateForFormWo(date) {
-    if (!date)
-        return '';
-    try {
-        const d = new Date(date);
-        if (isNaN(d.getTime()))
-            return '';
-        return d.toISOString().split('T')[0];
-    }
-    catch (e) {
-        return '';
     }
 }
 // ============================================================================

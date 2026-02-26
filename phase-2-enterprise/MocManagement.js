@@ -60,7 +60,7 @@ function getAllMocs() {
                     status: row[5],
                     assignedTo: row[6],
                     createdBy: row[7],
-                    createdDate: formatDateForFormMoc(row[8]),
+                    createdDate: formatDateForForm(row[8]),
                     linkedActions: row[9] ? row[9].split(',').map(s => s.trim()) : [],
                     relatedMoc: row[10],
                     workPerformed: row[11],
@@ -167,20 +167,4 @@ function createMocTrackerSheet(ss) {
     sheet.setColumnWidth(4, 200);
     sheet.setColumnWidth(5, 250);
     return sheet;
-}
-/**
- * Format date for form display
- */
-function formatDateForFormMoc(date) {
-    if (!date)
-        return '';
-    try {
-        const d = new Date(date);
-        if (isNaN(d.getTime()))
-            return '';
-        return d.toISOString().split('T')[0];
-    }
-    catch (e) {
-        return '';
-    }
 }

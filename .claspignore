@@ -1,0 +1,15 @@
+# Documentation
+README.md
+CHANGELOG.md
+*.md
+
+# Version control
+.git/
+.gitignore
+
+# IDE
+.vscode/
+.idea/
+
+# Node
+node_modules/

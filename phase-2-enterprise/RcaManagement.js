@@ -536,6 +536,9 @@ function buildRcaAlertTable(alerts) {
  * @returns {string} Formatted date string
  */
 function formatDateShort(date) {
+    if (typeof formatDate === 'function') {
+        return formatDate(date, 'short');
+    }
     if (!date)
         return '';
     const d = new Date(date);

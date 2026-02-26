@@ -1,39 +1,39 @@
- /**
- * ASU Process Engineering Tracker - Quick Entry Module
- * Version: 1.0
- *
- * Provides the Phase 1C 12-field entry experience with conditional logic
- * for rapid capture during biweekly meetings while preserving data quality.
- *
- * Base Fields (always visible):
- * 1. Plant
- * 2. Source Type
- * 3. System Tag
- * 4. Category
- * 5. Sub-Category
- * 6. Production Impact
- * 7. Issue Description
- * 8. Immediate Action
- * 9. Responsible Party
- * 10. Target Date
- * 11. Priority
- * 12. Notes/Comments
- *
- * Conditional Fields (shown based on category):
- * - MOC Required (Controls, Process, Maintenance)
- * - Work Order # (Equipment, Controls, Valve, Instrumentation, Maintenance)
- * - RCA Required (Quality, Process, Upset/Shutdown)
- * - ROCC Support (Process, Communication, Quality, Valve)
- *
- * Dependencies:
- * - Config.gs (for plant codes, categories)
- * - Schema.gs (for field validation)
- * - IDGenerators.gs (for action ID generation)
- * - DataAccess.gs (for saving entries)
- *
- * @author ASU Process Engineering Team
- * @lastModified November 2025
- */
+/**
+* ASU Process Engineering Tracker - Quick Entry Module
+* Version: 1.0
+*
+* Provides the Phase 1C 12-field entry experience with conditional logic
+* for rapid capture during biweekly meetings while preserving data quality.
+*
+* Base Fields (always visible):
+* 1. Plant
+* 2. Source Type
+* 3. System Tag
+* 4. Category
+* 5. Sub-Category
+* 6. Production Impact
+* 7. Issue Description
+* 8. Immediate Action
+* 9. Responsible Party
+* 10. Target Date
+* 11. Priority
+* 12. Notes/Comments
+*
+* Conditional Fields (shown based on category):
+* - MOC Required (Controls, Process, Maintenance)
+* - Work Order # (Equipment, Controls, Valve, Instrumentation, Maintenance)
+* - RCA Required (Quality, Process, Upset/Shutdown)
+* - ROCC Support (Process, Communication, Quality, Valve)
+*
+* Dependencies:
+* - Config.gs (for plant codes, categories)
+* - Schema.gs (for field validation)
+* - IDGenerators.gs (for action ID generation)
+* - DataAccess.gs (for saving entries)
+*
+* @author ASU Process Engineering Team
+* @lastModified November 2025
+*/
 // ============================================
 // QUICK ENTRY CONFIGURATION
 // ============================================
@@ -754,8 +754,13 @@ function sanitizeText(text, maxLength) {
     if (!text)
         return '';
     let sanitized = String(text).trim();
-    // Remove potentially dangerous content
-    sanitized = sanitized.replace(/<[^>]*>/g, ''); // Remove HTML tags
+    // Use shared utility for HTML stripping
+    if (typeof stripHtml === 'function') {
+        sanitized = stripHtml(sanitized);
+    }
+    else {
+        sanitized = sanitized.replace(/<[^>]*>/g, '');
+    }
     // Truncate if necessary
     if (sanitized.length > maxLength) {
         sanitized = sanitized.substring(0, maxLength - 3) + '...';
@@ -857,10 +862,10 @@ function getRecentIssues(plant, days = 30) {
     return entries
         .filter(e => new Date(e.meetingDate) >= cutoff)
         .map(e => ({
-        actionId: e.actionId,
-        systemTag: e.systemTag,
-        description: e.issueDescription?.substring(0, 100)
-    }));
+            actionId: e.actionId,
+            systemTag: e.systemTag,
+            description: e.issueDescription?.substring(0, 100)
+        }));
 }
 /**
  * Check for potential duplicate entry

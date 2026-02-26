@@ -110,6 +110,13 @@ const PLANT_CODES = {
     'Tucson': 'TUCS'
 };
 /**
+ * Plant code to name mapping (for action ID prefix resolution)
+ * @constant {Object}
+ */
+const PLANT_PREFIXES = Object.fromEntries(
+    Object.entries(PLANTS).map(([code, p]) => [code, p.name])
+);
+/**
  * Plant lists by zone (alphabetical)
  * @constant {Object}
  */
@@ -1926,6 +1933,7 @@ const CONFIG = {
     ZONE_SHEETS: ZONE_SHEETS,
     PLANTS: PLANTS,
     PLANT_CODES: PLANT_CODES,
+    PLANT_PREFIXES: PLANT_PREFIXES,
     PLANTS_BY_ZONE: PLANTS_BY_ZONE,
     ALL_PLANTS: ALL_PLANTS,
     ZONES: ZONES,

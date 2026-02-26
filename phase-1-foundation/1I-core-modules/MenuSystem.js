@@ -294,6 +294,8 @@ function createPhase1Menu(ui) {
             .addItem('🧪 Runtime Info', 'showRuntimeInfo_')
             .addItem('🧪 Debug: Meeting Config', 'showMeetingConfigDebug_')
             .addItem('🧪 Debug: Meeting Plant Data', 'showMeetingPlantDataDebug_')
+            .addSeparator()
+            .addItem('🧪 Run Tests', 'runAllTests')
             .addItem('View Trigger Status', 'showTriggerStatus')
             .addItem('Validate Configuration', 'validateConfigUI')
             .addSeparator()
@@ -1265,7 +1267,7 @@ function sendMeetingSummaryManual() { showPhase2Message('Meeting Summary'); }
 function showEmailConfig() { showPhase2Message('Email Configuration'); }
 function importFromTemplate() { showPhase2Message('Template Import'); }
 function showPhase2Message(feature) {
-    SpreadsheetApp.getUi().alert('Phase 2 Feature', feature + ' is a Phase 2 feature. Enable it in feature flags when ready.', SpreadsheetApp.getUi().ButtonSet.OK);
+    SpreadsheetApp.getActiveSpreadsheet().toast('Coming soon in Phase 3', 'Under Development', 5);
 }
 function showMeetingFeatureUnavailable_() {
     SpreadsheetApp.getUi().alert('Meeting Tracking Not Installed', 'This spreadsheet is showing a Meeting Tracking menu item, but the Meeting Tracking module is not deployed in this Apps Script project.\n\n' +

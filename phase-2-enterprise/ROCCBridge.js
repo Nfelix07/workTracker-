@@ -416,7 +416,11 @@ function updateROCCItemFromPlantTracker(actionId, updates) {
             remarks: 'operatorNotes'
         };
 
-        // Build updates
+        // Read target row once for batch updates
+        const rowRange = masterSheet.getRange(targetRow, 1, 1, headers.length);
+        const rowValues = rowRange.getValues()[0];
+
+        // Apply updates to the array
         let updateCount = 0;
         for (const [field, value] of Object.entries(updates)) {
             const roccCol = fieldToColumn[field];
@@ -425,22 +429,24 @@ function updateROCCItemFromPlantTracker(actionId, updates) {
             const colIndex = headers.indexOf(roccCol);
             if (colIndex < 0) continue;
 
-            // Update the cell
-            masterSheet.getRange(targetRow, colIndex + 1).setValue(value);
+            rowValues[colIndex] = value;
             updateCount++;
         }
 
-        // Update the lastUpdated timestamp
+        // Update the lastUpdated timestamp in array
         const lastUpdatedCol = headers.indexOf('lastUpdated');
         if (lastUpdatedCol >= 0) {
-            masterSheet.getRange(targetRow, lastUpdatedCol + 1).setValue(new Date());
+            rowValues[lastUpdatedCol] = new Date();
         }
 
-        // Update sourceStatus if status was changed
+        // Update sourceStatus in array if status was changed
         const sourceStatusCol = headers.indexOf('sourceStatus');
         if (sourceStatusCol >= 0 && updates.status) {
-            masterSheet.getRange(targetRow, sourceStatusCol + 1).setValue(updates.status);
+            rowValues[sourceStatusCol] = updates.status;
         }
+
+        // Write row back in a single operation
+        rowRange.setValues([rowValues]);
 
         Logger.log(`ROCC Update: Updated ${updateCount} fields for ${actionId}`);
         return { success: true, updatedFields: updateCount };
@@ -1035,109 +1041,129 @@ function getROCCStats() {
 function syncROCCCompletionToPlantTracker(actionId, resolution, completedAt, operatorNotes, roccMgmtComments, updates, roccStatus) {
     if (!actionId) return { success: false, error: 'Missing Action ID' };
 
-    const now = completedAt || new Date();
-    const ss = SpreadsheetApp.getActiveSpreadsheet();
+    const lock = LockService.getScriptLock();
+    const hasLock = lock.tryLock(15000); // Wait up to 15 seconds
+    if (!hasLock) {
+        Logger.log('ROCC Sync: Could not acquire lock for ' + actionId);
+        return { success: false, error: 'System busy - please try again' };
+    }
 
-    // Search all Zone Trackers for this Action ID
-    const zoneSheets = [
-        CONFIG.SHEET_NAMES.EAST_ZONE,
-        CONFIG.SHEET_NAMES.CENTRAL_ZONE,
-        CONFIG.SHEET_NAMES.SOUTH_ZONE,
-        CONFIG.SHEET_NAMES.WEST_ZONE
-    ];
+    try {
+        const now = completedAt || new Date();
+        const ss = SpreadsheetApp.getActiveSpreadsheet();
 
-    for (const sheetName of zoneSheets) {
-        const sheet = ss.getSheetByName(sheetName);
-        if (!sheet) continue;
+        // Search all Zone Trackers for this Action ID
+        const zoneSheets = [
+            CONFIG.SHEET_NAMES.EAST_ZONE,
+            CONFIG.SHEET_NAMES.CENTRAL_ZONE,
+            CONFIG.SHEET_NAMES.SOUTH_ZONE,
+            CONFIG.SHEET_NAMES.WEST_ZONE
+        ];
 
-        // Use TextFinder for fast lookup
-        const finder = sheet.createTextFinder(actionId).matchEntireCell(true);
-        const cell = finder.findNext();
+        for (const sheetName of zoneSheets) {
+            const sheet = ss.getSheetByName(sheetName);
+            if (!sheet) continue;
 
-        if (cell) {
-            const row = cell.getRow();
-            const headers = sheet.getRange(1, 1, 1, sheet.getLastColumn()).getValues()[0];
+            // Use TextFinder for fast lookup
+            const finder = sheet.createTextFinder(actionId).matchEntireCell(true);
+            const cell = finder.findNext();
 
-            // Find columns
-            const statusCol = findROCCColumnByHeader_(headers, ['Status']);
-            const roccStatusCol = findROCCColumnByHeader_(headers, ['ROCC Status', 'ROCCStatus']);
-            const operatorNotesCol = findROCCColumnByHeader_(headers, ['Operator Notes', 'ROCC Notes']);
-            const roccMgmtCommentsCol = findROCCColumnByHeader_(headers, ['ROCC Mgmt Comments']);
-            const roccUpdatesCol = findROCCColumnByHeader_(headers, ['ROCC Updates']);
-            const completionDateCol = findROCCColumnByHeader_(headers, ['Completion Date', 'CompletionDate', 'Actual Completion']);
+            if (cell) {
+                const row = cell.getRow();
+                const lastCol = sheet.getLastColumn();
+                const headers = sheet.getRange(1, 1, 1, lastCol).getValues()[0];
 
-            // Determine what status to set based on ROCC status
-            // "Done" from ROCC means ROCC work is done, engineer still needs to complete
-            // "Complete" or "Closed" means fully resolved
-            const normalizedRoccStatus = String(roccStatus || '').trim().toLowerCase();
-            const targetStatus = (normalizedRoccStatus === 'done') ? 'Done' : 'Complete';
+                // Find columns
+                const statusCol = findROCCColumnByHeader_(headers, ['Status']);
+                const roccStatusCol = findROCCColumnByHeader_(headers, ['ROCC Status', 'ROCCStatus']);
+                const operatorNotesCol = findROCCColumnByHeader_(headers, ['Operator Notes', 'ROCC Notes']);
+                const roccMgmtCommentsCol = findROCCColumnByHeader_(headers, ['ROCC Mgmt Comments']);
+                const roccUpdatesCol = findROCCColumnByHeader_(headers, ['ROCC Updates']);
+                const completionDateCol = findROCCColumnByHeader_(headers, ['Completion Date', 'CompletionDate', 'Actual Completion']);
 
-            // Update main Status
-            if (statusCol > 0) {
-                sheet.getRange(row, statusCol).setValue(targetStatus);
-            }
+                // Determine what status to set based on ROCC status
+                const normalizedRoccStatus = String(roccStatus || '').trim().toLowerCase();
+                const targetStatus = (normalizedRoccStatus === 'done') ? 'Done' : 'Complete';
 
-            // Only update Completion Date if fully complete (not just Done)
-            if (completionDateCol > 0 && targetStatus === 'Complete') {
-                sheet.getRange(row, completionDateCol).setValue(now);
-            }
+                // Read row for batch update
+                const rowRange = sheet.getRange(row, 1, 1, lastCol);
+                const rowValues = rowRange.getValues()[0];
 
-            // Update ROCC Status with link
-            if (roccStatusCol > 0) {
+                // Update Status
+                if (statusCol > 0) {
+                    rowValues[statusCol - 1] = targetStatus;
+                }
+
+                // Update Completion Date
+                if (completionDateCol > 0 && targetStatus === 'Complete') {
+                    rowValues[completionDateCol - 1] = now;
+                }
+
+                // Prepare ROCC Status text
+                let updateRichText = false;
+                let richValue = null;
                 const statusText = (targetStatus === 'Done')
                     ? `ROCC Done ${formatROCCDate_(now)} - Awaiting Engineer`
                     : `Completed by ROCC ${formatROCCDate_(now)}`;
                 const roccLink = CONFIG.ROCC?.SHEET_ID ?
                     `https://docs.google.com/spreadsheets/d/${CONFIG.ROCC.SHEET_ID}` : '';
 
-                if (roccLink) {
-                    const richValue = SpreadsheetApp.newRichTextValue()
-                        .setText(statusText)
-                        .setLinkUrl(roccLink)
-                        .build();
+                if (roccStatusCol > 0) {
+                    if (roccLink) {
+                        updateRichText = true;
+                        richValue = SpreadsheetApp.newRichTextValue()
+                            .setText(statusText)
+                            .setLinkUrl(roccLink)
+                            .build();
+                    } else {
+                        rowValues[roccStatusCol - 1] = statusText;
+                    }
+                }
+
+                // Update Operator Notes
+                if (operatorNotesCol > 0) {
+                    const currentNotes = rowValues[operatorNotesCol - 1] || '';
+                    const noteParts = [];
+                    if (resolution) noteParts.push(`[ROCC Resolution ${formatROCCDate_(now)}]: ${resolution}`);
+                    if (operatorNotes) noteParts.push(operatorNotes);
+                    if (noteParts.length > 0) {
+                        rowValues[operatorNotesCol - 1] = currentNotes + (currentNotes ? '\n' : '') + noteParts.join('\n');
+                    }
+                }
+
+                // Update Comments
+                if (roccMgmtCommentsCol > 0 && roccMgmtComments) {
+                    const currentComments = rowValues[roccMgmtCommentsCol - 1] || '';
+                    const newComment = `[${formatROCCDate_(now)}]: ${roccMgmtComments}`;
+                    rowValues[roccMgmtCommentsCol - 1] = currentComments + (currentComments ? '\n' : '') + newComment;
+                }
+
+                // Update History
+                if (roccUpdatesCol > 0 && updates) {
+                    const currentUpdates = rowValues[roccUpdatesCol - 1] || '';
+                    const newUpdate = `[${formatROCCDate_(now)}]: ${updates}`;
+                    rowValues[roccUpdatesCol - 1] = currentUpdates + (currentUpdates ? '\n' : '') + newUpdate;
+                }
+
+                // Single write back
+                rowRange.setValues([rowValues]);
+
+                // Handle rich text separately
+                if (updateRichText && roccStatusCol > 0 && richValue) {
                     sheet.getRange(row, roccStatusCol).setRichTextValue(richValue);
-                } else {
-                    sheet.getRange(row, roccStatusCol).setValue(statusText);
                 }
-            }
 
-            // Update Operator Notes with resolution and operator notes from ROCC
-            if (operatorNotesCol > 0) {
-                const currentNotes = sheet.getRange(row, operatorNotesCol).getValue() || '';
-                const noteParts = [];
-                if (resolution) noteParts.push(`[ROCC Resolution ${formatROCCDate_(now)}]: ${resolution}`);
-                if (operatorNotes) noteParts.push(operatorNotes);
-                if (noteParts.length > 0) {
-                    sheet.getRange(row, operatorNotesCol).setValue(
-                        currentNotes + (currentNotes ? '\n' : '') + noteParts.join('\n')
-                    );
-                }
+                Logger.log(`ROCC sync: Updated ${actionId} in ${sheetName} row ${row} to ${targetStatus}`);
+                return { success: true, sheet: sheetName, row: row };
             }
-
-            // Update ROCC Mgmt Comments (dedicated column)
-            if (roccMgmtCommentsCol > 0 && roccMgmtComments) {
-                const currentComments = sheet.getRange(row, roccMgmtCommentsCol).getValue() || '';
-                const newComment = `[${formatROCCDate_(now)}]: ${roccMgmtComments}`;
-                sheet.getRange(row, roccMgmtCommentsCol).setValue(
-                    currentComments + (currentComments ? '\n' : '') + newComment
-                );
-            }
-
-            // Update ROCC Updates (dedicated column)
-            if (roccUpdatesCol > 0 && updates) {
-                const currentUpdates = sheet.getRange(row, roccUpdatesCol).getValue() || '';
-                const newUpdate = `[${formatROCCDate_(now)}]: ${updates}`;
-                sheet.getRange(row, roccUpdatesCol).setValue(
-                    currentUpdates + (currentUpdates ? '\n' : '') + newUpdate
-                );
-            }
-
-            Logger.log(`ROCC sync: Updated ${actionId} in ${sheetName} row ${row} to Complete`);
-            return { success: true, sheet: sheetName, row: row };
         }
+        return { success: false, error: 'Action ID not found' };
+    } catch (e) {
+        Logger.log('ROCC Sync Error: ' + e.toString());
+        return { success: false, error: e.toString() };
+    } finally {
+        lock.releaseLock();
     }
-
-    return { success: false, error: 'Action ID not found in any Zone Tracker' };
 }
 
 /**
@@ -1468,9 +1494,11 @@ function getROCCStatistics() {
 }
 
 /**
- * Test ROCC connection
+ * Programmatic ROCC connection check (returns boolean).
+ * For the interactive UI test, use testROCCConnection() (line ~909).
+ * @return {boolean} true if ROCC integration has no issues
  */
-function testROCCConnection() {
+function isROCCConnectionValid_() {
     const result = validateAndFixROCCIntegration();
     return result.issues.length === 0;
 }
@@ -1660,6 +1688,7 @@ function verifyAndResendMissingROCCItems() {
 
 /**
  * Manually run ROCC sync verification (from menu)
+ * @return {void}
  */
 function runROCCSyncVerificationNow() {
     const ui = SpreadsheetApp.getUi();
@@ -1858,6 +1887,7 @@ function sendToROCCMaster_(masterSheet, data) {
  * Sort Zone Tracker to show ROCC items at the top
  * Sorts by: 1) ROCC Support (Yes first), 2) Priority (Critical first), 3) Date Entered (newest first)
  * @param {string} zoneName - Zone name (East, Central, South, West) or 'All' for all zones
+ * @return {number} Number of sheets sorted
  */
 function sortROCCItemsToTop(zoneName) {
     const ss = SpreadsheetApp.getActiveSpreadsheet();
@@ -1946,12 +1976,9 @@ function sortCurrentZoneTrackerROCCFirst() {
     const sheet = SpreadsheetApp.getActiveSheet();
     const sheetName = sheet.getName();
 
-    // Determine zone from sheet name
-    let zone = null;
-    if (sheetName.includes('East')) zone = 'East';
-    else if (sheetName.includes('Central')) zone = 'Central';
-    else if (sheetName.includes('South')) zone = 'South';
-    else if (sheetName.includes('West')) zone = 'West';
+    // Determine zone from sheet name via CONFIG
+    const zoneSheets = (typeof CONFIG !== 'undefined' && CONFIG.ZONE_SHEETS) ? CONFIG.ZONE_SHEETS : {};
+    const zone = Object.entries(zoneSheets).find(([, name]) => name === sheetName)?.[0] || null;
 
     if (!zone) {
         SpreadsheetApp.getUi().alert('Not a Zone Tracker', 'Please select a Zone Tracker sheet first.', SpreadsheetApp.getUi().ButtonSet.OK);

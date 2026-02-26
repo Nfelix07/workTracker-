@@ -90,7 +90,7 @@ function getPlantMatchKeys_(plantName) {
             }
         }
     }
-    catch (e) { }
+    catch (e) { Logger.log('WARN: MeetingManagement — ' + (e && e.message || e)); }
     // Also match by plant code (some older sheets/logs may store codes instead of full names).
     try {
         const rawName = String(plantName || '').trim();
@@ -101,7 +101,7 @@ function getPlantMatchKeys_(plantName) {
         if (codeKey && keys.indexOf(codeKey) < 0)
             keys.push(codeKey);
     }
-    catch (e) { }
+    catch (e) { Logger.log('WARN: MeetingManagement — ' + (e && e.message || e)); }
     return keys;
 }
 function isPlannedMeetingRecord_(meeting) {
@@ -174,7 +174,7 @@ function getPlannedMeetings_(plant, limit = 25) {
         try {
             ensureMeetingLogSchema_();
         }
-        catch (e) { }
+        catch (e) { Logger.log('WARN: MeetingManagement — ' + (e && e.message || e)); }
         const sheet = (typeof getMeetingLogSheet === 'function') ? getMeetingLogSheet() : null;
         if (!sheet)
             return [];
@@ -431,6 +431,27 @@ function ensureMeetingLogSchema_() {
     meetingLogSchemaVerified_ = true;
     logMessage('INFO', 'Meeting Log schema migrated to canonical header order');
 }
+/**
+ * Include HTML file content for templating (used by MeetingForm.html)
+ * @param {string} filename - File name without extension (e.g. 'MeetingStyles')
+ * @return {string} File contents
+ */
+function include(filename) {
+    return HtmlService.createHtmlOutputFromFile(filename).getContent();
+}
+/**
+ * Show meeting error to user (mirrors showROCCBridgeError_ pattern)
+ * @param {string} title - Dialog title
+ * @param {string} message - Error message
+ */
+function showMeetingError_(title, message) {
+    try {
+        SpreadsheetApp.getUi().alert(title, message, SpreadsheetApp.getUi().ButtonSet.OK);
+    }
+    catch (e) {
+        Logger.log('Meeting Error: ' + title + ' — ' + message);
+    }
+}
 function showMeetingForm() {
     if (!isFeatureEnabled('MEETING_TRACKING')) {
         SpreadsheetApp.getUi().alert('Meeting tracking is not enabled');
@@ -439,12 +460,12 @@ function showMeetingForm() {
     try {
         ensureMeetingLogSchema_();
     }
-    catch (e) { }
+    catch (e) { Logger.log('WARN: MeetingManagement — ' + (e && e.message || e)); }
     // Always start a NEW meeting by default (do not auto-resume prior sessions)
     try {
         clearMeetingSessionOnly_();
     }
-    catch (e) { }
+    catch (e) { Logger.log('WARN: MeetingManagement — ' + (e && e.message || e)); }
     // Use template to bootstrap config into the HTML (avoids client-side "load config" hangs)
     const template = HtmlService.createTemplateFromFile('phase-2-enterprise/MeetingForm');
     try {
@@ -497,7 +518,7 @@ function getMeetingFormConfig() {
                     plants = ALL_PLANTS.slice();
                 }
             }
-            catch (e) { }
+            catch (e) { Logger.log('WARN: MeetingManagement — ' + (e && e.message || e)); }
         }
         if (!Array.isArray(plants) || plants.length === 0) {
             try {
@@ -511,7 +532,7 @@ function getMeetingFormConfig() {
                         plants = Array.from(new Set(names)).sort();
                 }
             }
-            catch (e) { }
+            catch (e) { Logger.log('WARN: MeetingManagement — ' + (e && e.message || e)); }
         }
         if (!Array.isArray(plants) || plants.length === 0) {
             plants = fallback.plants;
@@ -546,7 +567,7 @@ function getMeetingFormConfig() {
                 if (Array.isArray(list) && list.length > 0)
                     return list;
             }
-            catch (e) { }
+            catch (e) { Logger.log('WARN: MeetingManagement — ' + (e && e.message || e)); }
             return fallback.meetingTypes;
         })();
         const attendeeRoles = (typeof CONFIG !== 'undefined' && CONFIG && Array.isArray(CONFIG.ATTENDEE_ROLES) && CONFIG.ATTENDEE_ROLES.length > 0)
@@ -677,7 +698,7 @@ function planMeetingSession(sessionData) {
         try {
             ensureMeetingLogSchema_();
         }
-        catch (e) { }
+        catch (e) { Logger.log('WARN: MeetingManagement — ' + (e && e.message || e)); }
         const created = createMeeting({
             plant,
             meetingType,
@@ -796,7 +817,7 @@ function updateMeetingDraftClient_(meetingId, updates) {
         try {
             ensureMeetingLogSchema_();
         }
-        catch (e) { }
+        catch (e) { Logger.log('WARN: MeetingManagement — ' + (e && e.message || e)); }
         const meeting = (typeof getMeeting === 'function') ? getMeeting(id) : null;
         if (!meeting)
             return { success: false, error: 'Meeting not found' };
@@ -853,7 +874,7 @@ function updatePlannedMeetingSession(meetingId, updates) {
         try {
             ensureMeetingLogSchema_();
         }
-        catch (e) { }
+        catch (e) { Logger.log('WARN: MeetingManagement — ' + (e && e.message || e)); }
         const sheet = (typeof getMeetingLogSheet === 'function') ? getMeetingLogSheet() : null;
         if (!sheet)
             return { success: false, error: 'Meeting Log sheet not found' };
@@ -944,7 +965,7 @@ function updatePlannedMeetingSession(meetingId, updates) {
             props.setProperty('CURRENT_MEETING_ID', id);
             props.setProperty('CURRENT_MEETING_PLANT', meeting.plant || '');
         }
-        catch (e) { }
+        catch (e) { Logger.log('WARN: MeetingManagement — ' + (e && e.message || e)); }
         return {
             success: true,
             meetingId: id,
@@ -985,15 +1006,7 @@ function updateExistingActionItem(actionId, updates) {
         }
         if (!zone && actionId) {
             // Try to determine zone from action ID prefix (e.g., DENV -> Denver -> West)
-            const plantPrefixes = {
-                'DENV': 'Denver', 'MCMI': 'McMinnville', 'TUCS': 'Tucson',
-                'JEFF': 'Jefferson', 'OKLA': 'Oklahoma City', 'ORLA': 'Orlando',
-                'CHIC': 'Chicago Heights', 'CLAR': 'Clarksville', 'COTT': 'Cottage Grove',
-                'MADI': 'Madison', 'MINO': 'Minooka', 'NEWC': 'New Carlisle',
-                'BERK': 'Berkeley', 'BOZR': 'Bozrah', 'DURH': 'Durham/Cree',
-                'FAIR': 'Fairless Hills', 'MEBA': 'Mebane', 'NEWB': 'New Bern',
-                'RIDG': 'Ridgeway', 'WAYN': 'Waynesboro'
-            };
+            const plantPrefixes = (typeof CONFIG !== 'undefined' && CONFIG.PLANT_PREFIXES) ? CONFIG.PLANT_PREFIXES : {};
             const prefix = actionId.split('-')[0];
             const plant = plantPrefixes[prefix];
             if (plant && typeof getZoneFromPlant === 'function') {
@@ -1093,11 +1106,11 @@ function showOpenPlannedMeetingForm() {
     try {
         ensureMeetingLogSchema_();
     }
-    catch (e) { }
+    catch (e) { Logger.log('WARN: MeetingManagement — ' + (e && e.message || e)); }
     try {
         clearMeetingSessionOnly_();
     }
-    catch (e) { }
+    catch (e) { Logger.log('WARN: MeetingManagement — ' + (e && e.message || e)); }
     const template = HtmlService.createTemplateFromFile('phase-2-enterprise/MeetingForm');
     try {
         template.bootstrapConfig = (typeof getMeetingFormConfigClient_ === 'function') ? getMeetingFormConfigClient_() : null;
@@ -1124,22 +1137,22 @@ function showMeetingFormForPlannedMeeting_(meetingId) {
         try {
             SpreadsheetApp.getActiveSpreadsheet().toast('Opening planned meeting ' + String(meetingId || '') + '…', 'ASU Tracker', 5);
         }
-        catch (e) { }
+        catch (e) { Logger.log('WARN: MeetingManagement — ' + (e && e.message || e)); }
         try {
             ensureMeetingLogSchema_();
         }
-        catch (e) { }
+        catch (e) { Logger.log('WARN: MeetingManagement — ' + (e && e.message || e)); }
         try {
             clearMeetingSessionOnly_();
         }
-        catch (e) { }
+        catch (e) { Logger.log('WARN: MeetingManagement — ' + (e && e.message || e)); }
         // If we are being called from within another dialog, the UI may block opening a new dialog
         // until the current one closes. A short sleep helps avoid deadlocks where the picker waits
         // for this call to return while the new dialog can't open yet.
         try {
             Utilities.sleep(250);
         }
-        catch (e) { }
+        catch (e) { Logger.log('WARN: MeetingManagement — ' + (e && e.message || e)); }
         const template = HtmlService.createTemplateFromFile('phase-2-enterprise/MeetingForm');
         try {
             template.bootstrapConfig = (typeof getMeetingFormConfigClient_ === 'function') ? getMeetingFormConfigClient_() : null;
@@ -1158,7 +1171,7 @@ function showMeetingFormForPlannedMeeting_(meetingId) {
         try {
             SpreadsheetApp.getActiveSpreadsheet().toast('Failed to open planned meeting: ' + String(e && e.message ? e.message : e), 'ASU Tracker', 10);
         }
-        catch (e2) { }
+        catch (e2) { Logger.log('WARN: MeetingManagement — ' + (e2 && e2.message || e2)); }
         return { success: false, error: String(e && e.message ? e.message : e) };
     }
 }
@@ -1174,7 +1187,7 @@ function getMeetingFormHtmlForPlannedMeeting_(meetingId) {
         try {
             ensureMeetingLogSchema_();
         }
-        catch (e) { }
+        catch (e) { Logger.log('WARN: MeetingManagement — ' + (e && e.message || e)); }
         const template = HtmlService.createTemplateFromFile('phase-2-enterprise/MeetingForm');
         try {
             template.bootstrapConfig = (typeof getMeetingFormConfigClient_ === 'function') ? getMeetingFormConfigClient_() : null;
@@ -1205,7 +1218,7 @@ function getMeetingTypeOptions() {
             });
         }
     }
-    catch (e) { }
+    catch (e) { Logger.log('WARN: MeetingManagement — ' + (e && e.message || e)); }
     return types;
 }
 /**
@@ -1240,12 +1253,12 @@ function getAllSafetyMoments() {
         if (typeof SAFETY_MOMENTS !== 'undefined' && Array.isArray(SAFETY_MOMENTS))
             return SAFETY_MOMENTS;
     }
-    catch (e) { }
+    catch (e) { Logger.log('WARN: MeetingManagement — ' + (e && e.message || e)); }
     try {
         if (typeof CONFIG !== 'undefined' && Array.isArray(CONFIG.SAFETY_MOMENTS))
             return CONFIG.SAFETY_MOMENTS;
     }
-    catch (e) { }
+    catch (e) { Logger.log('WARN: MeetingManagement — ' + (e && e.message || e)); }
     return [];
 }
 /**
@@ -1425,7 +1438,7 @@ function getCarryoverOutageTarPlanningForPlant_(plantName) {
         try {
             ensureMeetingLogSchema_();
         }
-        catch (e) { }
+        catch (e) { Logger.log('WARN: MeetingManagement — ' + (e && e.message || e)); }
         const sheet = getMeetingLogSheet();
         if (!sheet)
             return '';
@@ -1466,7 +1479,7 @@ function getCarryoverOutageTarPlanningForPlant_(plantName) {
                 if (mtg && isPlannedMeetingRecord_(mtg))
                     continue;
             }
-            catch (e) { }
+            catch (e) { Logger.log('WARN: MeetingManagement — ' + (e && e.message || e)); }
             const raw = row[SCHEMA.MEETING_LOG.OUTAGE_TAR_PLANNING];
             const rawStr = (raw === null || raw === undefined) ? '' : String(raw).trim();
             if (!rawStr)
@@ -1591,7 +1604,7 @@ function getPlantMeetingDataUncached_(plantName, options) {
                             if (mtg && isPlannedMeetingRecord_(mtg))
                                 continue;
                         }
-                        catch (e) { }
+                        catch (e) { Logger.log('WARN: MeetingManagement — ' + (e && e.message || e)); }
                         const rowPlantKey = normalizePlantKey_(r[SCHEMA.MEETING_LOG.PLANT]);
                         if (plantKeyMatchesAny_(rowPlantKey, plantKeys)) {
                             lastMeetingRow = r;
@@ -1646,7 +1659,7 @@ function getPlantMeetingDataUncached_(plantName, options) {
                                     });
                                 }
                             }
-                            catch (e) { }
+                            catch (e) { Logger.log('WARN: MeetingManagement — ' + (e && e.message || e)); }
                         });
                     }
                 }
@@ -1680,11 +1693,11 @@ function getPlantMeetingDataUncached_(plantName, options) {
                                     };
                                 }
                             }
-                            catch (e) { }
+                            catch (e) { Logger.log('WARN: MeetingManagement — ' + (e && e.message || e)); }
                         });
                     }
                 }
-                catch (e) { }
+                catch (e) { Logger.log('WARN: MeetingManagement — ' + (e && e.message || e)); }
                 result.previousMeetingSummary.actionItems = actionItemsRaw;
                 // Filled later (after we read Zone sheet rows) so category/description are present even when Action Tracker is missing.
                 result.previousMeetingSummary.actionDetails = [];
@@ -1723,7 +1736,7 @@ function getPlantMeetingDataUncached_(plantName, options) {
                         : 0;
             }
         }
-        catch (e) { }
+        catch (e) { Logger.log('WARN: MeetingManagement — ' + (e && e.message || e)); }
         const zone = (typeof getZoneForPlant === 'function')
             ? getZoneForPlant(String(plantName || '').trim())
             : (typeof getZoneFromPlant === 'function' ? getZoneFromPlant(String(plantName || '').trim()) : null);
@@ -1772,7 +1785,7 @@ function getPlantMeetingDataUncached_(plantName, options) {
                 prevSummaryAllActionIds_.forEach((id) => { prevIdSet[String(id || '').trim()] = true; });
             }
         }
-        catch (e) { }
+        catch (e) { Logger.log('WARN: MeetingManagement — ' + (e && e.message || e)); }
         for (let i = 0; i < data.length; i++) {
             const row = data[i];
             // Data is pre-filtered to the plant when possible; keep a defensive guard.
@@ -1801,7 +1814,7 @@ function getPlantMeetingDataUncached_(plantName, options) {
                     }
                 }
             }
-            catch (e) { }
+            catch (e) { Logger.log('WARN: MeetingManagement — ' + (e && e.message || e)); }
             const targetDate = idxTarget >= 0 && row[idxTarget] ? new Date(row[idxTarget]) : null;
             const isOverdue = !!(isOpen && targetDate && !isNaN(targetDate.getTime()) && targetDate < today);
             if (isOpen) {
@@ -1845,11 +1858,11 @@ function getPlantMeetingDataUncached_(plantName, options) {
                                     return String(CONFIG.SYSTEM.TIMEZONE || '').trim();
                                 }
                             }
-                            catch (e) { }
+                            catch (e) { Logger.log('WARN: MeetingManagement — ' + (e && e.message || e)); }
                             try {
                                 return Session.getScriptTimeZone();
                             }
-                            catch (e) { }
+                            catch (e) { Logger.log('WARN: MeetingManagement — ' + (e && e.message || e)); }
                             return 'GMT';
                         })();
                         const targetDateDisplay = (function () {
@@ -1861,7 +1874,7 @@ function getPlantMeetingDataUncached_(plantName, options) {
                                     if (typeof formatDateTime === 'function')
                                         return String(formatDateTime(targetDate, 'short') || '');
                                 }
-                                catch (e) { }
+                                catch (e) { Logger.log('WARN: MeetingManagement — ' + (e && e.message || e)); }
                                 return Utilities.formatDate(targetDate, tz, 'MM/dd/yyyy');
                             }
                             catch (e) {
@@ -1901,7 +1914,7 @@ function getPlantMeetingDataUncached_(plantName, options) {
                                 woStatus: ''
                             });
                         }
-                        catch (e2) { }
+                        catch (e2) { Logger.log('WARN: MeetingManagement — ' + (e2 && e2.message || e2)); }
                     }
                 }
             }
@@ -1936,7 +1949,7 @@ function getPlantMeetingDataUncached_(plantName, options) {
                 result.previousMeetingSummary.actionDetailsById = prevSummaryDetailsById_;
             }
         }
-        catch (e) { }
+        catch (e) { Logger.log('WARN: MeetingManagement — ' + (e && e.message || e)); }
         result.previousMeetingSummary.carryoverItems = result.agendaStats.openItems;
         return result;
     }
@@ -1944,6 +1957,11 @@ function getPlantMeetingDataUncached_(plantName, options) {
         return result;
     }
 }
+/**
+ * Start a new meeting session and create a Meeting Log row
+ * @param {Object} sessionData - Session config: plant, meetingType, meetingDate, attendees, noAttendees, agendaTopics, safetyMoment, outageTarPlanning
+ * @return {{ success: boolean, meetingId?: string, error?: string }}
+ */
 function startMeetingSession(sessionData) {
     if (!isFeatureEnabled('MEETING_TRACKING')) {
         return { success: false, error: 'Meeting tracking is not enabled' };
@@ -2086,7 +2104,7 @@ function debugMeetingPlantDataClient_(plantName) {
             try {
                 ensureMeetingLogSchema_();
             }
-            catch (e) { }
+            catch (e) { Logger.log('WARN: MeetingManagement — ' + (e && e.message || e)); }
             const ms = getMeetingLogSheet();
             dbg.meetingLogFound = !!ms;
             dbg.meetingLogName = ms ? ms.getName() : '';
@@ -2109,7 +2127,7 @@ function debugMeetingPlantDataClient_(plantName) {
                 }
             }
         }
-        catch (e) { }
+        catch (e) { Logger.log('WARN: MeetingManagement — ' + (e && e.message || e)); }
         // Zone sheet scan
         try {
             const zs = dbg.zone ? getZoneSheet(dbg.zone) : null;
@@ -2152,7 +2170,7 @@ function debugMeetingPlantDataClient_(plantName) {
                 }
             }
         }
-        catch (e) { }
+        catch (e) { Logger.log('WARN: MeetingManagement — ' + (e && e.message || e)); }
         try {
             const summary = getPlantMeetingData(plantName, { includeOpenIssues: false });
             dbg.summary = {
@@ -2160,7 +2178,7 @@ function debugMeetingPlantDataClient_(plantName) {
                 agendaStats: summary && summary.agendaStats ? summary.agendaStats : null
             };
         }
-        catch (e) { }
+        catch (e) { Logger.log('WARN: MeetingManagement — ' + (e && e.message || e)); }
     }
     catch (e) {
         dbg.error = String(e && e.message ? e.message : e);
@@ -2194,6 +2212,10 @@ function getCurrentMeetingSession() {
         return null;
     }
 }
+/**
+ * Cancel the current meeting session and delete the Meeting Log row
+ * @return {{ success: boolean, meetingId?: string, deleted?: boolean, error?: string }}
+ */
 function cancelMeetingSession() {
     const props = PropertiesService.getUserProperties();
     const meetingId = props.getProperty('CURRENT_MEETING_ID');
@@ -2242,6 +2264,11 @@ function clearMeetingSessionOnly_() {
         return { success: false, error: String(e && e.message ? e.message : e) };
     }
 }
+/**
+ * Process meeting form submission: update meeting record, create zone entries, send notifications
+ * @param {Object} formData - Form payload: meetingId, plant, meetingDate, meetingType, issues, issuesResolved, issuesUpdated, minutes, etc.
+ * @return {{ success: boolean, meetingId?: string, createdActions?: Array, errors?: Array, error?: string }}
+ */
 function processMeetingFormSubmission(formData) {
     try {
         const meetingId = formData && formData.meetingId ? String(formData.meetingId) : '';
@@ -2286,7 +2313,7 @@ function processMeetingFormSubmission(formData) {
                             targetDate: issue.targetDate || ''
                         });
                     }
-                    catch (e) { }
+                    catch (e) { Logger.log('WARN: MeetingManagement — ' + (e && e.message || e)); }
                 }
                 else {
                     errors.push(`Issue ${i + 1}: ${actionResult && actionResult.error ? actionResult.error : 'Unknown error'}`);
@@ -2364,7 +2391,7 @@ function processMeetingFormSubmission(formData) {
             props.deleteProperty('CURRENT_MEETING_ID');
             props.deleteProperty('CURRENT_MEETING_PLANT');
         }
-        catch (e) { }
+        catch (e) { Logger.log('WARN: MeetingManagement — ' + (e && e.message || e)); }
         // Provide a lightweight snapshot for the client completion modal.
         // (Helpful when no issues were opened/updated/resolved, but open backlog + TAR still matter.)
         let openBacklog = null;
@@ -2380,7 +2407,7 @@ function processMeetingFormSubmission(formData) {
                 openCritical = Number(a.criticalItems || 0);
             }
         }
-        catch (e) { }
+        catch (e) { Logger.log('WARN: MeetingManagement — ' + (e && e.message || e)); }
         let tarPlansCount = null;
         try {
             const raw = formData && formData.outageTarPlanning ? String(formData.outageTarPlanning) : '';
@@ -2401,7 +2428,7 @@ function processMeetingFormSubmission(formData) {
                 }
             }
         }
-        catch (e) { }
+        catch (e) { Logger.log('WARN: MeetingManagement — ' + (e && e.message || e)); }
         return {
             success: true,
             meetingId,
@@ -2476,7 +2503,7 @@ function getMeetingSummaryRecipients_(meeting) {
             if (typeof validateRecipients === 'function')
                 return validateRecipients(list) || [];
         }
-        catch (e) { }
+        catch (e) { Logger.log('WARN: MeetingManagement — ' + (e && e.message || e)); }
         const arr = Array.isArray(list) ? list : (list ? [list] : []);
         return arr
             .map((v) => String(v || '').trim().toLowerCase())
@@ -2493,20 +2520,20 @@ function getMeetingSummaryRecipients_(meeting) {
         if (toSetting)
             add(out.to, String(toSetting).split(','));
     }
-    catch (e) { }
+    catch (e) { Logger.log('WARN: MeetingManagement — ' + (e && e.message || e)); }
     try {
         const ccSetting = (typeof getSystemSetting === 'function') ? getSystemSetting('meetingSummaryCcEmails') : null;
         if (ccSetting)
             add(out.cc, String(ccSetting).split(','));
     }
-    catch (e) { }
+    catch (e) { Logger.log('WARN: MeetingManagement — ' + (e && e.message || e)); }
     // Always include the user who completed the meeting (so they see the report)
     try {
         const user = (Session.getActiveUser().getEmail() || Session.getEffectiveUser().getEmail() || '').trim();
         if (user)
             add(out.to, [user]);
     }
-    catch (e) { }
+    catch (e) { Logger.log('WARN: MeetingManagement — ' + (e && e.message || e)); }
     // If explicit "to" is provided, we don't need to add defaults (aside from current user above).
     const hasExplicitTo = out.to.length > 0 && (() => {
         try {
@@ -2526,40 +2553,40 @@ function getMeetingSummaryRecipients_(meeting) {
             if (list && list.length)
                 add(out.to, list);
         }
-        catch (e) { }
+        catch (e) { Logger.log('WARN: MeetingManagement — ' + (e && e.message || e)); }
         // Admin/Manager lists (System Settings + static allowlists)
         try {
             const adminSetting = (typeof getSystemSetting === 'function') ? getSystemSetting('adminEmails') : null;
             if (adminSetting)
                 add(out.to, String(adminSetting).split(','));
         }
-        catch (e) { }
+        catch (e) { Logger.log('WARN: MeetingManagement — ' + (e && e.message || e)); }
         try {
             const mgrSetting = (typeof getSystemSetting === 'function') ? getSystemSetting('managerEmails') : null;
             if (mgrSetting)
                 add(out.to, String(mgrSetting).split(','));
         }
-        catch (e) { }
+        catch (e) { Logger.log('WARN: MeetingManagement — ' + (e && e.message || e)); }
         try {
             if (typeof ADMIN_USERS !== 'undefined' && Array.isArray(ADMIN_USERS))
                 add(out.to, ADMIN_USERS);
         }
-        catch (e) { }
+        catch (e) { Logger.log('WARN: MeetingManagement — ' + (e && e.message || e)); }
         try {
             if (typeof MANAGER_USERS !== 'undefined' && Array.isArray(MANAGER_USERS))
                 add(out.to, MANAGER_USERS);
         }
-        catch (e) { }
+        catch (e) { Logger.log('WARN: MeetingManagement — ' + (e && e.message || e)); }
         try {
             if (typeof CONFIG !== 'undefined' && CONFIG && Array.isArray(CONFIG.ADMIN_USERS))
                 add(out.to, CONFIG.ADMIN_USERS);
         }
-        catch (e) { }
+        catch (e) { Logger.log('WARN: MeetingManagement — ' + (e && e.message || e)); }
         try {
             if (typeof CONFIG !== 'undefined' && CONFIG && Array.isArray(CONFIG.MANAGER_USERS))
                 add(out.to, CONFIG.MANAGER_USERS);
         }
-        catch (e) { }
+        catch (e) { Logger.log('WARN: MeetingManagement — ' + (e && e.message || e)); }
         // Zone leads (per-zone setting)
         try {
             const zone = meeting && meeting.zone ? String(meeting.zone) : '';
@@ -2570,7 +2597,7 @@ function getMeetingSummaryRecipients_(meeting) {
                     add(out.to, String(zoneSetting).split(','));
             }
         }
-        catch (e) { }
+        catch (e) { Logger.log('WARN: MeetingManagement — ' + (e && e.message || e)); }
     }
     // Enforce max recipients per email if configured
     try {
@@ -2580,7 +2607,7 @@ function getMeetingSummaryRecipients_(meeting) {
         if (max && out.to.length > max)
             out.to = out.to.slice(0, max);
     }
-    catch (e) { }
+    catch (e) { Logger.log('WARN: MeetingManagement — ' + (e && e.message || e)); }
     return out;
 }
 
@@ -2602,7 +2629,7 @@ function emailMeetingMinutesClient_(meetingId, minutesText) {
                 recipients = attendeeEmails && attendeeEmails.to ? attendeeEmails.to : [];
             }
         }
-        catch (e) { }
+        catch (e) { Logger.log('WARN: MeetingManagement — ' + (e && e.message || e)); }
         // Fallback: use the active user's email
         if (!recipients || recipients.length === 0) {
             try {
@@ -2610,18 +2637,22 @@ function emailMeetingMinutesClient_(meetingId, minutesText) {
                 if (userEmail)
                     recipients = [userEmail];
             }
-            catch (e) { }
+            catch (e) { Logger.log('WARN: MeetingManagement — ' + (e && e.message || e)); }
         }
         if (!recipients || recipients.length === 0) {
             return { success: false, error: 'No email recipients found. Check attendee configuration.' };
         }
         const subject = 'Meeting Minutes: ' + String(meetingId);
         const body = String(minutesText);
-        MailApp.sendEmail({
+        const htmlBody = (body || '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/\n/g, '<br>');
+        const sent = (typeof sendEmail === 'function') && sendEmail({
             to: recipients.join(','),
             subject: subject,
-            body: body
+            htmlBody: htmlBody || body
         });
+        if (!sent) {
+            return { success: false, error: 'Email send failed (check EmailTemplates / feature flags)' };
+        }
         return { success: true, emailTo: recipients.join(', ') };
     }
     catch (e) {
