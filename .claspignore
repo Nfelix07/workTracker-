@@ -11,5 +11,12 @@ CHANGELOG.md
 .vscode/
 .idea/
 
-# Node
+# Node / dev tooling (never deployed to Apps Script)
 node_modules/
+package.json
+package-lock.json
+eslint.config.mjs
+scripts/
+
+# Claude Code config
+.claude/

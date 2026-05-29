@@ -1,0 +1,16 @@
+{
+  "name": "worktracker",
+  "version": "1.0.0",
+  "description": "Dev tooling for the workTracker Google Apps Script project. This package is NOT deployed to Apps Script (see .claspignore); it only provides test and lint commands for local/remote development.",
+  "private": true,
+  "scripts": {
+    "test": "node scripts/run-tests.js",
+    "lint": "eslint phase-1-foundation phase-2-enterprise scripts",
+    "lint:fix": "eslint phase-1-foundation phase-2-enterprise scripts --fix"
+  },
+  "devDependencies": {
+    "@eslint/js": "^9.0.0",
+    "eslint": "^9.0.0",
+    "globals": "^17.0.0"
+  }
+}
