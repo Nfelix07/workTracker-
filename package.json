@@ -1,0 +1,20 @@
+{
+  "name": "worktracker",
+  "version": "1.0.0",
+  "description": "Google Apps Script (clasp) project. Local tooling: Node test runner and clasp for pushing/pulling code to Apps Script.",
+  "private": true,
+  "scripts": {
+    "test": "node scripts/run-tests.js",
+    "push": "clasp push",
+    "pull": "clasp pull",
+    "deploy": "clasp deploy",
+    "test:unit": "clasp run test_unit",
+    "test:integration": "clasp run test_integration"
+  },
+  "devDependencies": {
+    "@google/clasp": "^2.4.2"
+  },
+  "engines": {
+    "node": ">=18"
+  }
+}
