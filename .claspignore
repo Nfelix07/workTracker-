@@ -11,5 +11,8 @@ CHANGELOG.md
 .vscode/
 .idea/
 
-# Node
+# Node / local tooling
 node_modules/
+package.json
+package-lock.json
+scripts/
